@@ -107,11 +107,6 @@ export default function Login({ onLogin }: LoginProps) {
 
         </div>
 
-        {/* Footer */}
-        <div className="bg-gray-50 px-8 py-4 text-center text-xs text-gray-500">
-          <p>© 2024 Province of Rizal - PDRRMO</p>
-          <p className="mt-1">All Rights Reserved</p>
-        </div>
       </div>
     </div>
   );
