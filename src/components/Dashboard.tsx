@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Equipment, Vehicle, Personnel, RIZAL_LGUS, ActivityLog } from '../types';
+import { Equipment, Vehicle, Personnel, RIZAL_LGUS, ActivityLog, getPersonnelTrainingLabels } from '../types';
 
 interface DashboardProps {
   equipment: Equipment[];
@@ -27,7 +27,7 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
   const muniVehicles = vehicles.filter(v => v.agency !== 'PDRRMO').reduce((sum, v) => sum + (v.quantity || 1), 0);
   const muniPersonnel = personnel.filter(p => p.agency !== 'PDRRMO').length;
 
-  const allTrainings = personnel.flatMap(p => p.trainings);
+  const allTrainings = personnel.flatMap(getPersonnelTrainingLabels);
   const trainingCounts = allTrainings.reduce((acc, training) => {
     acc[training] = (acc[training] || 0) + 1;
     return acc;

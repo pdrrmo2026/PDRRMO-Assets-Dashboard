@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Equipment, Vehicle, Personnel, ACDV, RIZAL_LGUS, HADR_TEAMS } from '../types';
+import { Equipment, Vehicle, Personnel, ACDV, RIZAL_LGUS, HADR_TEAMS, getPersonnelTrainingLabels } from '../types';
 
 interface AgencyDownloadsProps {
   equipment: Equipment[];
@@ -85,7 +85,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
         rows.push(['=== PERSONNEL DIRECTORY ===']);
         rows.push(['Name', 'Position', 'Contact', 'Status', 'Agency', 'Trainings', 'HADR Team', 'Date Added', 'Municipality']);
         filteredPersonnel.forEach(p => {
-          rows.push([p.name, p.position, p.contact, p.status, p.agency, p.trainings.join('; '), (p.hadrTeam || []).join('; '), p.dateAdded, getMunicipalityName(p.agency)]);
+          rows.push([p.name, p.position, p.contact, p.status, p.agency, getPersonnelTrainingLabels(p).join('; '), (p.hadrTeam || []).join('; '), p.dateAdded, getMunicipalityName(p.agency)]);
         });
         rows.push([]);
       }
@@ -398,7 +398,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
                 <td>${p.position}</td>
                 <td>${p.contact}</td>
                 <td><span class="badge badge-${p.status.toLowerCase().replace(' ', '-')}">${p.status}</span></td>
-                <td>${p.trainings.join(', ')}</td>
+                <td>${getPersonnelTrainingLabels(p).join(', ')}</td>
                 <td>${getMunicipalityName(p.agency)}</td>
               </tr>
             `).join('')}

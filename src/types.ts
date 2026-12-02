@@ -79,6 +79,11 @@ export interface Personnel {
   dateAdded: string;
 }
 
+export const getPersonnelTrainingLabels = (personnel: Pick<Personnel, 'trainings' | 'hadrTeam'>): string[] =>
+  Array.from(new Set(personnel.trainings.flatMap(training =>
+    training === 'HADR' && personnel.hadrTeam.length > 0 ? personnel.hadrTeam : [training]
+  )));
+
 export interface MapMarker {
   id: string;
   type: 'equipment' | 'vehicle' | 'personnel';

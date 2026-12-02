@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Equipment, Vehicle, Personnel, RIZAL_LGUS, LGUCode, HADR_TEAMS } from '../types';
+import { Equipment, Vehicle, Personnel, RIZAL_LGUS, LGUCode, HADR_TEAMS, getPersonnelTrainingLabels } from '../types';
 
 const ADMIN_PASSWORDS = ['pdrrmo0926', 'rizal0926'];
 
@@ -774,7 +774,7 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
                       <div className="bg-gray-50 rounded-lg p-4">
                         <p className="text-gray-500 text-sm mb-2">Trainings & Certifications</p>
                         <div className="flex flex-wrap gap-2">
-                          {selectedItem.trainings.map((t: string) => (
+                          {getPersonnelTrainingLabels(selectedItem).map((t: string) => (
                             <span key={t} className="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">{t}</span>
                           ))}
                         </div>

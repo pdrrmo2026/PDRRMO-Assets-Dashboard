@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Equipment, Vehicle, Personnel, ACDV } from '../types';
+import { Equipment, Vehicle, Personnel, ACDV, getPersonnelTrainingLabels } from '../types';
 
 interface GISMapProps {
   equipment: Equipment[];
@@ -181,7 +181,7 @@ export default function GISMap({ equipment, vehicles, personnel, acdvData }: GIS
               <p><strong>HADR Team:</strong> ${(item.hadrTeam || []).join(', ') || 'None'}</p>
               <p><strong>Training:</strong></p>
               <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
-                ${item.trainings.map(t => `<span style="background: #E0E7FF; color: #3730A3; padding: 2px 6px; border-radius: 4px; font-size: 11px;">${t}</span>`).join('')}
+                ${getPersonnelTrainingLabels(item).map(t => `<span style="background: #E0E7FF; color: #3730A3; padding: 2px 6px; border-radius: 4px; font-size: 11px;">${t}</span>`).join('')}
               </div>
             </div>
           `);
