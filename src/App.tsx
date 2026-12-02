@@ -1,14 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
 import Sidebar from './components/Sidebar';
-import Dashboard from './components/Dashboard';
-import EquipmentForm from './components/EquipmentForm';
-import VehicleForm from './components/VehicleForm';
-import PersonnelForm from './components/PersonnelForm';
-import ResourceList from './components/ResourceList';
-import GISMap from './components/GISMap';
-import AgencyDownloads from './components/AgencyDownloads';
-import ACDVForm from './components/ACDVForm';
-import ACDVList from './components/ACDVList';
 import Login from './components/Login';
 import { Equipment, Vehicle, Personnel, ACDV, TabType, LGUCode, ActivityLog } from './types';
 import {
@@ -19,6 +10,16 @@ import {
   fetchACDV, insertACDV, updateACDVInDB, deleteACDV,
 } from './lib/db';
 import type { AuthenticatedUser } from './lib/db';
+
+const Dashboard = lazy(() => import('./components/Dashboard'));
+const EquipmentForm = lazy(() => import('./components/EquipmentForm'));
+const VehicleForm = lazy(() => import('./components/VehicleForm'));
+const PersonnelForm = lazy(() => import('./components/PersonnelForm'));
+const ResourceList = lazy(() => import('./components/ResourceList'));
+const GISMap = lazy(() => import('./components/GISMap'));
+const AgencyDownloads = lazy(() => import('./components/AgencyDownloads'));
+const ACDVForm = lazy(() => import('./components/ACDVForm'));
+const ACDVList = lazy(() => import('./components/ACDVList'));
 
 function dedupeItems<T extends { id: string; name?: string }>(items: T[]): T[] {
   const seenId = new Set<string>();
@@ -70,11 +71,6 @@ export default function App() {
       localStorage.removeItem('isAdmin');
       localStorage.removeItem('isViewer');
       localStorage.removeItem('currentUserLguCode');
-      localStorage.removeItem('pdrrmo_cached_equipment');
-      localStorage.removeItem('pdrrmo_cached_vehicles');
-      localStorage.removeItem('pdrrmo_cached_personnel');
-      localStorage.removeItem('pdrrmo_cached_acdvData');
-      localStorage.removeItem('pdrrmo_activity_logs');
     } catch {}
   }, []);
 
@@ -512,7 +508,9 @@ export default function App() {
           </div>
         )}
         <div style={{ padding: '24px' }}>
-          {renderContent()}
+          <Suspense fallback={<div className="text-center py-12 text-gray-500">Loading page...</div>}>
+            {renderContent()}
+          </Suspense>
         </div>
       </main>
     </div>
