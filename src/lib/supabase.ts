@@ -39,7 +39,7 @@ if (typeof window !== 'undefined') {
 
   const pingSupabase = async () => {
     try {
-      await supabase.from('equipment').select('id').limit(1);
+      await supabase.functions.invoke('resource-api', { body: { action: 'health' } });
       console.log('[Supabase keep-alive] ping OK', new Date().toISOString());
     } catch {
       // silent — just a background ping

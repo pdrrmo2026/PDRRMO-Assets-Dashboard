@@ -4,7 +4,43 @@
  */
 
 import { supabase } from './supabase';
-import type { Equipment, Vehicle, Personnel, ACDV, ACDVPersonnel } from '../types';
+import type { Equipment, Vehicle, Personnel, ACDV, ACDVPersonnel, LGUCode } from '../types';
+
+export interface AuthenticatedUser {
+  username: string;
+  role: 'admin' | 'lgu' | 'viewer';
+  agency: LGUCode;
+}
+
+let apiAccessToken: string | null = null;
+
+async function invokeResourceApi<T>(body: Record<string, unknown>, token = apiAccessToken): Promise<T> {
+  const { data, error } = await supabase.functions.invoke<T>('resource-api', {
+    body,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+  if (error) throw error;
+  if (data === null) throw new Error('Resource API returned an empty response');
+  return data;
+}
+
+export async function authenticateUser(username: string, password: string): Promise<AuthenticatedUser> {
+  const result = await invokeResourceApi<{ token: string; user: AuthenticatedUser }>(
+    { action: 'login', username, password },
+    null,
+  );
+  apiAccessToken = result.token;
+  return result.user;
+}
+
+export function startPublicViewerSession(): AuthenticatedUser {
+  apiAccessToken = null;
+  return { username: 'Viewer', role: 'viewer', agency: 'PDRRMO' };
+}
+
+export function clearApiSession() {
+  apiAccessToken = null;
+}
 
 // ─────────────────────────────────────────────
 // Type mappers: DB (snake_case) ↔ App (camelCase)
@@ -124,41 +160,29 @@ function mapACDVPersonnelFromDB(row: any): ACDVPersonnel {
 // ─────────────────────────────────────────────
 
 export async function fetchEquipment(): Promise<Equipment[]> {
-  const { data, error } = await supabase
-    .from('equipment')
-    .select('*')
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-  return (data ?? []).map(mapEquipmentFromDB);
+  const data = await invokeResourceApi<any[]>({ action: 'fetch-equipment' });
+  return data.map(mapEquipmentFromDB);
 }
 
 export async function insertEquipment(item: Omit<Equipment, 'id' | 'dateAdded'>): Promise<Equipment> {
-  const { data, error } = await supabase
-    .from('equipment')
-    .insert(mapEquipmentToDB(item))
-    .select()
-    .single();
-
-  if (error) throw error;
+  const data = await invokeResourceApi<any>({
+    action: 'insert-equipment',
+    item: mapEquipmentToDB(item),
+  });
   return mapEquipmentFromDB(data);
 }
 
 export async function updateEquipmentInDB(item: Equipment): Promise<Equipment> {
-  const { data, error } = await supabase
-    .from('equipment')
-    .update(mapEquipmentToDB(item))
-    .eq('id', item.id)
-    .select()
-    .single();
-
-  if (error) throw error;
+  const data = await invokeResourceApi<any>({
+    action: 'update-equipment',
+    id: item.id,
+    item: mapEquipmentToDB(item),
+  });
   return mapEquipmentFromDB(data);
 }
 
 export async function deleteEquipment(id: string): Promise<void> {
-  const { error } = await supabase.from('equipment').delete().eq('id', id);
-  if (error) throw error;
+  await invokeResourceApi({ action: 'delete-equipment', id });
 }
 
 // ─────────────────────────────────────────────
@@ -166,41 +190,29 @@ export async function deleteEquipment(id: string): Promise<void> {
 // ─────────────────────────────────────────────
 
 export async function fetchVehicles(): Promise<Vehicle[]> {
-  const { data, error } = await supabase
-    .from('vehicles')
-    .select('*')
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-  return (data ?? []).map(mapVehicleFromDB);
+  const data = await invokeResourceApi<any[]>({ action: 'fetch-vehicle' });
+  return data.map(mapVehicleFromDB);
 }
 
 export async function insertVehicle(item: Omit<Vehicle, 'id' | 'dateAdded'>): Promise<Vehicle> {
-  const { data, error } = await supabase
-    .from('vehicles')
-    .insert(mapVehicleToDB(item))
-    .select()
-    .single();
-
-  if (error) throw error;
+  const data = await invokeResourceApi<any>({
+    action: 'insert-vehicle',
+    item: mapVehicleToDB(item),
+  });
   return mapVehicleFromDB(data);
 }
 
 export async function updateVehicleInDB(item: Vehicle): Promise<Vehicle> {
-  const { data, error } = await supabase
-    .from('vehicles')
-    .update(mapVehicleToDB(item))
-    .eq('id', item.id)
-    .select()
-    .single();
-
-  if (error) throw error;
+  const data = await invokeResourceApi<any>({
+    action: 'update-vehicle',
+    id: item.id,
+    item: mapVehicleToDB(item),
+  });
   return mapVehicleFromDB(data);
 }
 
 export async function deleteVehicle(id: string): Promise<void> {
-  const { error } = await supabase.from('vehicles').delete().eq('id', id);
-  if (error) throw error;
+  await invokeResourceApi({ action: 'delete-vehicle', id });
 }
 
 // ─────────────────────────────────────────────
@@ -208,41 +220,29 @@ export async function deleteVehicle(id: string): Promise<void> {
 // ─────────────────────────────────────────────
 
 export async function fetchPersonnel(): Promise<Personnel[]> {
-  const { data, error } = await supabase
-    .from('personnel')
-    .select('*')
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-  return (data ?? []).map(mapPersonnelFromDB);
+  const data = await invokeResourceApi<any[]>({ action: 'fetch-personnel' });
+  return data.map(mapPersonnelFromDB);
 }
 
 export async function insertPersonnel(item: Omit<Personnel, 'id' | 'dateAdded'>): Promise<Personnel> {
-  const { data, error } = await supabase
-    .from('personnel')
-    .insert(mapPersonnelToDB(item))
-    .select()
-    .single();
-
-  if (error) throw error;
+  const data = await invokeResourceApi<any>({
+    action: 'insert-personnel',
+    item: mapPersonnelToDB(item),
+  });
   return mapPersonnelFromDB(data);
 }
 
 export async function updatePersonnelInDB(item: Personnel): Promise<Personnel> {
-  const { data, error } = await supabase
-    .from('personnel')
-    .update(mapPersonnelToDB(item))
-    .eq('id', item.id)
-    .select()
-    .single();
-
-  if (error) throw error;
+  const data = await invokeResourceApi<any>({
+    action: 'update-personnel',
+    id: item.id,
+    item: mapPersonnelToDB(item),
+  });
   return mapPersonnelFromDB(data);
 }
 
 export async function deletePersonnel(id: string): Promise<void> {
-  const { error } = await supabase.from('personnel').delete().eq('id', id);
-  if (error) throw error;
+  await invokeResourceApi({ action: 'delete-personnel', id });
 }
 
 // ─────────────────────────────────────────────
@@ -250,107 +250,23 @@ export async function deletePersonnel(id: string): Promise<void> {
 // ─────────────────────────────────────────────
 
 export async function fetchACDV(): Promise<ACDV[]> {
-  // Fetch ACDV orgs + their personnel using a join
-  const { data, error } = await supabase
-    .from('acdv')
-    .select(`
-      *,
-      acdv_personnel (*)
-    `)
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-
-  return (data ?? []).map((row: any) => {
+  const data = await invokeResourceApi<any[]>({ action: 'fetch-acdv' });
+  return data.map((row: any) => {
     const personnel = (row.acdv_personnel ?? []).map(mapACDVPersonnelFromDB);
     return mapACDVFromDB(row, personnel);
   });
 }
 
 export async function insertACDV(item: Omit<ACDV, 'id' | 'dateAdded'>): Promise<ACDV> {
-  // 1. Insert the ACDV organization
-  const { data: acdvRow, error: acdvError } = await supabase
-    .from('acdv')
-    .insert({
-      organization_name: item.organizationName,
-      office_address: item.officeAddress,
-      registered_lgu: item.registeredLGU,
-    })
-    .select()
-    .single();
-
-  if (acdvError) throw acdvError;
-
-  // 2. Insert personnel members
-  let insertedPersonnel: ACDVPersonnel[] = [];
-  if (item.personnel.length > 0) {
-    const personnelRows = item.personnel.map((p) => ({
-      acdv_id: acdvRow.id,
-      name: p.name,
-      age: p.age,
-      gender: p.gender,
-      address: p.address,
-    }));
-
-    const { data: personnelData, error: personnelError } = await supabase
-      .from('acdv_personnel')
-      .insert(personnelRows)
-      .select();
-
-    if (personnelError) throw personnelError;
-    insertedPersonnel = (personnelData ?? []).map(mapACDVPersonnelFromDB);
-  }
-
-  return mapACDVFromDB(acdvRow, insertedPersonnel);
+  const row = await invokeResourceApi<any>({ action: 'insert-acdv', item });
+  return mapACDVFromDB(row, (row.acdv_personnel ?? []).map(mapACDVPersonnelFromDB));
 }
 
 export async function updateACDVInDB(item: ACDV): Promise<ACDV> {
-  // 1. Update ACDV organization record
-  const { data: acdvRow, error: acdvError } = await supabase
-    .from('acdv')
-    .update({
-      organization_name: item.organizationName,
-      office_address: item.officeAddress,
-      registered_lgu: item.registeredLGU,
-    })
-    .eq('id', item.id)
-    .select()
-    .single();
-
-  if (acdvError) throw acdvError;
-
-  // 2. Delete existing personnel and re-insert (simplest sync strategy)
-  const { error: deleteError } = await supabase
-    .from('acdv_personnel')
-    .delete()
-    .eq('acdv_id', item.id);
-
-  if (deleteError) throw deleteError;
-
-  let updatedPersonnel: ACDVPersonnel[] = [];
-  if (item.personnel.length > 0) {
-    const personnelRows = item.personnel.map((p) => ({
-      acdv_id: item.id,
-      name: p.name,
-      age: p.age,
-      gender: p.gender,
-      address: p.address,
-    }));
-
-    const { data: personnelData, error: personnelError } = await supabase
-      .from('acdv_personnel')
-      .insert(personnelRows)
-      .select();
-
-    if (personnelError) throw personnelError;
-    updatedPersonnel = (personnelData ?? []).map(mapACDVPersonnelFromDB);
-  }
-
-  return mapACDVFromDB(acdvRow, updatedPersonnel);
+  const row = await invokeResourceApi<any>({ action: 'update-acdv', id: item.id, item });
+  return mapACDVFromDB(row, (row.acdv_personnel ?? []).map(mapACDVPersonnelFromDB));
 }
 
 export async function deleteACDV(id: string): Promise<void> {
-  // acdv_personnel will cascade delete due to ON DELETE CASCADE
-  const { error } = await supabase.from('acdv').delete().eq('id', id);
-  if (error) throw error;
+  await invokeResourceApi({ action: 'delete-acdv', id });
 }

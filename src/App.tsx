@@ -4,7 +4,7 @@ import Dashboard from './components/Dashboard';
 import EquipmentForm from './components/EquipmentForm';
 import VehicleForm from './components/VehicleForm';
 import PersonnelForm from './components/PersonnelForm';
-import ResourceList, { PasswordModal } from './components/ResourceList';
+import ResourceList from './components/ResourceList';
 import GISMap from './components/GISMap';
 import AgencyDownloads from './components/AgencyDownloads';
 import ACDVForm from './components/ACDVForm';
@@ -12,17 +12,13 @@ import ACDVList from './components/ACDVList';
 import Login from './components/Login';
 import { Equipment, Vehicle, Personnel, ACDV, TabType, LGUCode, ActivityLog } from './types';
 import {
+  clearApiSession,
   fetchEquipment, insertEquipment, updateEquipmentInDB, deleteEquipment,
   fetchVehicles, insertVehicle, updateVehicleInDB, deleteVehicle,
   fetchPersonnel, insertPersonnel, updatePersonnelInDB, deletePersonnel,
   fetchACDV, insertACDV, updateACDVInDB, deleteACDV,
 } from './lib/db';
-import {
-  initialEquipment,
-  initialVehicles,
-  initialPersonnel,
-  initialACDV,
-} from './data/initialData';
+import type { AuthenticatedUser } from './lib/db';
 
 function dedupeItems<T extends { id: string; name?: string }>(items: T[]): T[] {
   const seenId = new Set<string>();
@@ -57,90 +53,6 @@ function dedupeVehicles(items: Vehicle[]): Vehicle[] {
   return res;
 }
 
-function getInitialData<T>(key: string, baseline: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch (e) {
-    console.error('Error reading localStorage for ' + key, e);
-  }
-  return baseline;
-}
-
-function getInitialActivityLogs(
-  eqList: Equipment[],
-  vehList: Vehicle[],
-  perList: Personnel[]
-): ActivityLog[] {
-  try {
-    const raw = localStorage.getItem('pdrrmo_activity_logs');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch {}
-
-  const logs: ActivityLog[] = [];
-  const seen = new Set<string>();
-
-  perList.forEach((p, idx) => {
-    const cleanName = p.name.trim();
-    const key = `personnel_${cleanName.toLowerCase()}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      logs.push({
-        id: `init-p-${idx}`,
-        type: 'personnel',
-        action: 'Added',
-        name: cleanName,
-        agency: p.agency,
-        date: p.dateAdded || '2026-07-01',
-      });
-    }
-  });
-
-  vehList.forEach((v, idx) => {
-    const name = `${v.brand} ${v.model}`.trim();
-    const key = `vehicle_${name.toLowerCase()}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      logs.push({
-        id: `init-v-${idx}`,
-        type: 'vehicle',
-        action: 'Added',
-        name: name,
-        agency: v.agency,
-        date: v.dateAdded || '2026-06-30',
-      });
-    }
-  });
-
-  eqList.forEach((e, idx) => {
-    const cleanName = e.name.trim();
-    const key = `equipment_${cleanName.toLowerCase()}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      logs.push({
-        id: `init-e-${idx}`,
-        type: 'equipment',
-        action: 'Added',
-        name: cleanName,
-        agency: e.agency,
-        date: e.dateAdded || '2026-06-10',
-      });
-    }
-  });
-
-  logs.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  try {
-    localStorage.setItem('pdrrmo_activity_logs', JSON.stringify(logs));
-  } catch {}
-  return logs;
-}
-
 export default function App() {
   // Always require typing username and password when opening the link (do NOT retain session)
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -161,64 +73,20 @@ export default function App() {
     } catch {}
   }, []);
 
-  // Baseline data loaded immediately from initialData + localStorage cache (deduplicated)
-  const [equipment, setEquipment] = useState<Equipment[]>(() => dedupeItems(getInitialData('pdrrmo_cached_equipment', initialEquipment)));
-  const [vehicles, setVehicles] = useState<Vehicle[]>(() => dedupeVehicles(getInitialData('pdrrmo_cached_vehicles', initialVehicles)));
-  const [personnel, setPersonnel] = useState<Personnel[]>(() => dedupeItems(getInitialData('pdrrmo_cached_personnel', initialPersonnel)));
-  const [acdvData, setACDVData] = useState<ACDV[]>(() => getInitialData('pdrrmo_cached_acdvData', initialACDV));
-
-  // Activity logs with full history (both additions & edits preserved permanently)
-  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>(() =>
-    getInitialActivityLogs(initialEquipment, initialVehicles, initialPersonnel)
-  );
+  const [equipment, setEquipment] = useState<Equipment[]>([]);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [personnel, setPersonnel] = useState<Personnel[]>([]);
+  const [acdvData, setACDVData] = useState<ACDV[]>([]);
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
 
   const [isLoading, setIsLoading] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [dbOffline, setDbOffline] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Sync activity logs to localStorage
-  useEffect(() => {
-    if (activityLogs.length > 0) {
-      try { localStorage.setItem('pdrrmo_activity_logs', JSON.stringify(activityLogs)); } catch {}
-    }
-  }, [activityLogs]);
-
-  // Sync to local cache whenever state changes
-  useEffect(() => {
-    if (equipment.length > 0) {
-      try { localStorage.setItem('pdrrmo_cached_equipment', JSON.stringify(equipment)); } catch {}
-    }
-  }, [equipment]);
-
-  useEffect(() => {
-    if (vehicles.length > 0) {
-      try { localStorage.setItem('pdrrmo_cached_vehicles', JSON.stringify(vehicles)); } catch {}
-    }
-  }, [vehicles]);
-
-  useEffect(() => {
-    if (personnel.length > 0) {
-      try { localStorage.setItem('pdrrmo_cached_personnel', JSON.stringify(personnel)); } catch {}
-    }
-  }, [personnel]);
-
-  useEffect(() => {
-    if (acdvData.length > 0) {
-      try { localStorage.setItem('pdrrmo_cached_acdvData', JSON.stringify(acdvData)); } catch {}
-    }
-  }, [acdvData]);
-
-  // Add confirmation states
-  const [showAddPasswordModal, setShowAddPasswordModal] = useState(false);
-  const [pendingAddAction, setPendingAddAction] = useState<{ type: 'equipment' | 'vehicle' | 'personnel' | 'acdv', data: any } | null>(null);
-
-
   // ── Load all data from Supabase on login ─────────────────────
   const loadData = useCallback(async (silent = false) => {
     if (!silent) setIsLoading(true);
-    setLoadError(null);
     try {
       const [eq, veh, pers, acdv] = await Promise.all([
         fetchEquipment(),
@@ -237,7 +105,6 @@ export default function App() {
       const msg: string = err?.message ?? String(err);
       // All errors are non-blocking — show app with whatever data loaded
       setDbOffline(true);
-      setLoadError(null);
       setRetryCount(c => c + 1);
       console.warn('[DB] Will auto-retry. Error:', msg);
     } finally {
@@ -271,51 +138,37 @@ export default function App() {
   }, [isLoggedIn, loadData]);
 
   // ── Auth handlers ─────────────────────────────────────────────
-  const handleLogin = (username: string, admin: boolean, lguCode: LGUCode, viewer: boolean = false) => {
-    setCurrentUser(username);
-    setIsAdmin(admin);
-    setIsViewer(viewer);
-    setCurrentUserLguCode(lguCode);
+  const handleLogin = (user: AuthenticatedUser) => {
+    setEquipment([]);
+    setVehicles([]);
+    setPersonnel([]);
+    setACDVData([]);
+    setActivityLogs([]);
+    setCurrentUser(user.username);
+    setIsAdmin(user.role === 'admin');
+    setIsViewer(user.role === 'viewer');
+    setCurrentUserLguCode(user.agency);
+    setIsLoading(true);
     setIsLoggedIn(true);
   };
 
   const handleLogout = () => {
+    clearApiSession();
     setIsLoggedIn(false);
     setCurrentUser('');
     setIsAdmin(false);
     setIsViewer(false);
     setCurrentUserLguCode('PDRRMO');
+    setEquipment([]);
+    setVehicles([]);
+    setPersonnel([]);
+    setACDVData([]);
+    setActivityLogs([]);
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('currentUser');
     localStorage.removeItem('isAdmin');
     localStorage.removeItem('isViewer');
     localStorage.removeItem('currentUserLguCode');
-  };
-
-  // ── Add Handlers (intercepted with password check) ──────────
-  const executePendingAdd = async () => {
-    if (!pendingAddAction) return;
-    const { type, data } = pendingAddAction;
-    setShowAddPasswordModal(false);
-    setPendingAddAction(null);
-
-    try {
-      if (type === 'equipment') {
-        const saved = await insertEquipment(data);
-        setEquipment((prev) => [saved, ...prev]);
-      } else if (type === 'vehicle') {
-        const saved = await insertVehicle(data);
-        setVehicles((prev) => [saved, ...prev]);
-      } else if (type === 'personnel') {
-        const saved = await insertPersonnel(data);
-        setPersonnel((prev) => [saved, ...prev]);
-      } else if (type === 'acdv') {
-        const saved = await insertACDV(data);
-        setACDVData((prev) => [saved, ...prev]);
-      }
-    } catch (err: any) {
-      alert(`Error saving ${type}: ` + (err?.message ?? err));
-    }
   };
 
   const addEquipment = async (item: Omit<Equipment, 'id' | 'dateAdded'>) => {
@@ -619,17 +472,6 @@ export default function App() {
         onClick={() => setSidebarOpen(false)}
       />
 
-      <PasswordModal
-        isOpen={showAddPasswordModal}
-        onClose={() => {
-          setShowAddPasswordModal(false);
-          setPendingAddAction(null);
-        }}
-        onConfirm={executePendingAdd}
-        title="⚠️ Action Required Admin Authorization"
-        message="Enter Admin Password to add this new entry to database"
-      />
-
       <Sidebar
         activeTab={activeTab}
         setActiveTab={(tab) => { setActiveTab(tab); setSidebarOpen(false); }}
@@ -671,5 +513,3 @@ export default function App() {
     </div>
   );
 }
-
-

@@ -1,35 +1,14 @@
 import { useState } from 'react';
-import { LGUCode } from '../types';
+import { authenticateUser, startPublicViewerSession } from '../lib/db';
+import type { AuthenticatedUser } from '../lib/db';
 
 interface LoginProps {
-  onLogin: (username: string, isAdmin: boolean, lguCode: LGUCode, isViewer?: boolean) => void;
+  onLogin: (user: AuthenticatedUser) => void;
 }
 
-interface UserAccount {
-  username: string;
-  passwords: string[];
-  lgu: string;
-  isAdmin: boolean;
-  lguCode: LGUCode;
-}
-
-const USERS: UserAccount[] = [
-  { username: 'rizalpdrrmo', passwords: ['rizal0926'], lgu: 'PDRRMO Admin', isAdmin: true, lguCode: 'PDRRMO' },
-  { username: 'PDRRMO Admin', passwords: ['pdrrmo0926'], lgu: 'PDRRMO Admin', isAdmin: true, lguCode: 'PDRRMO' },
-  { username: 'antipolo', passwords: ['antipolo1870'], lgu: 'City of Antipolo', isAdmin: false, lguCode: 'ANTIPOLO' },
-  { username: 'angono', passwords: ['angono1930'], lgu: 'Municipality of Angono', isAdmin: false, lguCode: 'ANGONO' },
-  { username: 'baras', passwords: ['baras1970'], lgu: 'Municipality of Baras', isAdmin: false, lguCode: 'BARAS' },
-  { username: 'binangonan', passwords: ['binangonan1940'], lgu: 'Municipality of Binangonan', isAdmin: false, lguCode: 'BINANGONAN' },
-  { username: 'cainta', passwords: ['cainta1900', 'cainta 1900'], lgu: 'Municipality of Cainta', isAdmin: false, lguCode: 'CAINTA' },
-  { username: 'cardona', passwords: ['cardona1950'], lgu: 'Municipality of Cardona', isAdmin: false, lguCode: 'CARDONA' },
-  { username: 'jalajala', passwords: ['jalajala1980'], lgu: 'Municipality of Jalajala', isAdmin: false, lguCode: 'JALAJALA' },
-  { username: 'morong', passwords: ['morong1960'], lgu: 'Municipality of Morong', isAdmin: false, lguCode: 'MORONG' },
-  { username: 'montalban', passwords: ['montalban1960'], lgu: 'Municipality of Rodriguez', isAdmin: false, lguCode: 'RODRIGUEZ' },
-  { username: 'pililla', passwords: ['pililla1910'], lgu: 'Municipality of Pililla', isAdmin: false, lguCode: 'PILILLA' },
-  { username: 'sanmateo', passwords: ['sanmateo1850'], lgu: 'Municipality of San Mateo', isAdmin: false, lguCode: 'SAN_MATEO' },
-  { username: 'tanay', passwords: ['tanay1980'], lgu: 'Municipality of Tanay', isAdmin: false, lguCode: 'TANAY' },
-  { username: 'taytay', passwords: ['taytay1920'], lgu: 'Municipality of Taytay', isAdmin: false, lguCode: 'TAYTAY' },
-  { username: 'teresa', passwords: ['teresa1880'], lgu: 'Municipality of Teresa', isAdmin: false, lguCode: 'TERESA' },
+const AVAILABLE_ACCOUNTS = [
+  'PDRRMO Admin', 'Rizal PDRRMO', 'Antipolo', 'Angono', 'Baras', 'Binangonan', 'Cainta', 'Cardona',
+  'Jalajala', 'Morong', 'Rodriguez', 'Pililla', 'San Mateo', 'Tanay', 'Taytay', 'Teresa',
 ];
 
 export default function Login({ onLogin }: LoginProps) {
@@ -37,24 +16,19 @@ export default function Login({ onLogin }: LoginProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-
-    const cleanUser = username.trim().toLowerCase();
-    const cleanPass = password.trim();
-
-    const user = USERS.find((u) => {
-      const matchUser = u.username.toLowerCase() === cleanUser;
-      const matchPass = u.passwords.includes(cleanPass);
-      return matchUser && matchPass;
-    });
-
-    if (user) {
-      onLogin(user.username, user.isAdmin, user.lguCode);
-    } else {
-      setError('Invalid username or password. Please try again.');
+    setIsSubmitting(true);
+    try {
+      const user = await authenticateUser(username, password);
+      onLogin(user);
+    } catch (loginError) {
+      setError(loginError instanceof Error ? loginError.message : 'Login failed.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -76,7 +50,7 @@ export default function Login({ onLogin }: LoginProps) {
             <h2 className="text-xl font-semibold text-gray-800 text-center sm:text-left">LGUs Login</h2>
             <button
               type="button"
-              onClick={() => onLogin('Viewer', false, 'PDRRMO', true)}
+              onClick={() => onLogin(startPublicViewerSession())}
               className="px-4 py-2 bg-purple-100 text-purple-700 hover:bg-purple-200 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
             >
               <span>👁️</span> Viewers Login
@@ -129,9 +103,10 @@ export default function Login({ onLogin }: LoginProps) {
 
             <button
               type="submit"
-              className="w-full py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold transition-colors"
+              disabled={isSubmitting}
+              className="w-full py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-60 font-semibold transition-colors"
             >
-              Login
+              {isSubmitting ? 'Signing in...' : 'Login'}
             </button>
           </form>
 
@@ -139,9 +114,9 @@ export default function Login({ onLogin }: LoginProps) {
           <div className="mt-6 pt-6 border-t border-gray-200">
             <p className="text-xs text-gray-500 text-center mb-3">Available LGU Accounts:</p>
             <div className="grid grid-cols-3 gap-2 text-xs text-gray-600">
-              {USERS.map((user) => (
-                <div key={user.username} className="text-center py-1 px-2 bg-gray-100 rounded">
-                  {user.lgu.replace('Municipality of ', '').replace('City of ', '')}
+              {AVAILABLE_ACCOUNTS.map((account) => (
+                <div key={account} className="text-center py-1 px-2 bg-gray-100 rounded">
+                  {account}
                 </div>
               ))}
             </div>

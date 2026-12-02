@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { ACDV, RIZAL_LGUS, LGUCode } from '../types';
 
-const ADMIN_PASSWORDS = ['pdrrmo0926', 'rizal0926'];
-
 interface ACDVListProps {
   acdvData: ACDV[];
   onUpdate?: (updatedData: ACDV) => void;
@@ -12,88 +10,11 @@ interface ACDVListProps {
   isViewer?: boolean;
 }
 
-interface PasswordModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-  title?: string;
-  message?: string;
-}
-
-function PasswordModal({ isOpen, onClose, onConfirm, title = "Authentication Required", message = "Enter password to edit" }: PasswordModalProps) {
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-
-  if (!isOpen) return null;
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (ADMIN_PASSWORDS.includes(password.trim())) {
-      setError('');
-      setPassword('');
-      onConfirm();
-    } else {
-      setError('Incorrect admin password');
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 flex items-center justify-center" style={{backgroundColor:'rgba(0,0,0,0.7)',zIndex:60}} onClick={onClose}>
-      <div className="bg-white rounded-xl p-6 w-96 shadow-2xl border-2 border-amber-200" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center">
-            <span className="text-2xl">🔒</span>
-          </div>
-          <div>
-            <h3 className="font-semibold text-gray-800">{title}</h3>
-            <p className="text-sm text-gray-500">{message}</p>
-          </div>
-        </div>
-        
-        <form onSubmit={handleSubmit} autoComplete="off">
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter admin password"
-            autoComplete="new-password"
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg mb-2 focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
-            autoFocus
-          />
-          {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-          
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setPassword('');
-                setError('');
-                onClose();
-              }}
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="flex-1 px-4 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600"
-            >
-              Unlock
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
 export default function ACDVList({ acdvData, onUpdate, onDelete, currentUserLguCode, isAdmin, isViewer }: ACDVListProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterLGU, setFilterLGU] = useState<string>((isAdmin || isViewer) ? 'all' : currentUserLguCode);
   const [selectedACDV, setSelectedACDV] = useState<ACDV | null>(null);
   const [isEditing, setIsEditing] = useState(false);
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [passwordAction, setPasswordAction] = useState<'edit' | 'delete'>('edit');
   const [editFormData, setEditFormData] = useState<ACDV | null>(null);
   const [newPersonnel, setNewPersonnel] = useState({ name: '', age: 18, gender: 'Male' as const, address: '' });
 
@@ -132,21 +53,9 @@ export default function ACDVList({ acdvData, onUpdate, onDelete, currentUserLguC
   };
 
   const handleDeleteClick = () => {
-    setPasswordAction('delete');
-    setShowPasswordModal(true);
-  };
-
-  const handlePasswordConfirmed = () => {
-    setShowPasswordModal(false);
-    if (passwordAction === 'edit') {
-      setIsEditing(true);
-    } else if (passwordAction === 'delete') {
-      if (onDelete && selectedACDV) {
-        if (confirm(`Are you sure you want to delete the ACDV organization "${selectedACDV.organizationName}"?`)) {
-          onDelete(selectedACDV.id);
-          closeModal();
-        }
-      }
+    if (onDelete && selectedACDV && confirm(`Are you sure you want to delete the ACDV organization "${selectedACDV.organizationName}"?`)) {
+      onDelete(selectedACDV.id);
+      closeModal();
     }
   };
 
@@ -190,14 +99,6 @@ export default function ACDVList({ acdvData, onUpdate, onDelete, currentUserLguC
 
   return (
     <div>
-      <PasswordModal
-        isOpen={showPasswordModal}
-        onClose={() => setShowPasswordModal(false)}
-        onConfirm={handlePasswordConfirmed}
-        title={passwordAction === 'delete' ? '⚠️ Deletion Required Admin Authorization' : '🔒 Authentication Required'}
-        message={passwordAction === 'delete' ? 'Enter Admin Password to delete this organization' : 'Enter Admin Password to edit this organization'}
-      />
-
       {/* Detail Modal */}
       {selectedACDV && editFormData && (
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4" style={{backgroundColor:'rgba(0,0,0,0.5)'}} onClick={closeModal}>

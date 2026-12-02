@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { Equipment, Vehicle, Personnel, RIZAL_LGUS, LGUCode, HADR_TEAMS, getPersonnelTrainingLabels } from '../types';
 
-const ADMIN_PASSWORDS = ['pdrrmo0926', 'rizal0926'];
-
 const equipmentTypes = [
   'Water Rescue', 'Safety Equipment', 'Power Equipment', 'Rescue Equipment',
   'Medical Equipment', 'Communication Equipment', 'Search Equipment', 'Shelter Equipment', 'Other',
@@ -52,81 +50,6 @@ const statuses = ['Active', 'On Leave', 'Deployed'];interface ResourceListProps 
   isViewer?: boolean;
 }
 
-interface PasswordModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-  title?: string;
-  message?: string;
-}
-
-export function PasswordModal({ isOpen, onClose, onConfirm, title = "Authentication Required", message = "Enter password to edit" }: PasswordModalProps) {
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-
-  if (!isOpen) return null;
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (ADMIN_PASSWORDS.includes(password.trim())) {
-      setError('');
-      setPassword('');
-      onConfirm();
-    } else {
-      setError('Incorrect admin password');
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 flex items-center justify-center" style={{backgroundColor:'rgba(0,0,0,0.7)',zIndex:60}} onClick={onClose}>
-      <div className="bg-white rounded-xl p-6 w-96 shadow-2xl border-2 border-amber-200" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center">
-            <span className="text-2xl">🔒</span>
-          </div>
-          <div>
-            <h3 className="font-semibold text-gray-800">{title}</h3>
-            <p className="text-sm text-gray-500">{message}</p>
-          </div>
-        </div>
-        
-        <form onSubmit={handleSubmit} autoComplete="off">
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter admin password"
-            autoComplete="new-password"
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg mb-2 focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
-            autoFocus
-          />
-          {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-          
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setPassword('');
-                setError('');
-                onClose();
-              }}
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="flex-1 px-4 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600"
-            >
-              Unlock
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
 export default function ResourceList({ type, data, onUpdate, onDelete, currentUserLguCode, isAdmin, isViewer }: ResourceListProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterAgency, setFilterAgency] = useState<string>((isAdmin || isViewer) ? 'all' : currentUserLguCode);
@@ -135,8 +58,6 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
   const [filterHadrTeam, setFilterHadrTeam] = useState<string>('all');
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [passwordAction, setPasswordAction] = useState<'edit' | 'delete'>('edit');
   const [editFormData, setEditFormData] = useState<any>({});
   const [customTraining, setCustomTraining] = useState('');
   const availableResourceTypes = type === 'personnel'
@@ -214,21 +135,9 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
   };
 
   const handleDeleteClick = () => {
-    setPasswordAction('delete');
-    setShowPasswordModal(true);
-  };
-
-  const handlePasswordConfirmed = () => {
-    setShowPasswordModal(false);
-    if (passwordAction === 'edit') {
-      setIsEditing(true);
-    } else if (passwordAction === 'delete') {
-      if (onDelete && selectedItem) {
-        if (confirm(`Are you sure you want to delete this ${type === 'equipment' ? 'equipment' : type === 'vehicles' ? 'vehicle' : 'personnel'}?`)) {
-          onDelete(selectedItem.id);
-          closeModal();
-        }
-      }
+    if (onDelete && selectedItem && confirm(`Are you sure you want to delete this ${type === 'equipment' ? 'equipment' : type === 'vehicles' ? 'vehicle' : 'personnel'}?`)) {
+      onDelete(selectedItem.id);
+      closeModal();
     }
   };
 
@@ -820,14 +729,6 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
 
   return (
     <div>
-      <PasswordModal
-        isOpen={showPasswordModal}
-        onClose={() => setShowPasswordModal(false)}
-        onConfirm={handlePasswordConfirmed}
-        title={passwordAction === 'delete' ? '⚠️ Deletion Required Admin Authorization' : '🔒 Authentication Required'}
-        message={passwordAction === 'delete' ? 'Enter Admin Password to delete this entry' : 'Enter Admin Password to edit this entry'}
-      />
-
       {renderDetailModal()}
 
       <div className="mb-6">
