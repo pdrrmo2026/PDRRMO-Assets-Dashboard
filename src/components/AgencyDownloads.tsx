@@ -530,6 +530,12 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
               <optgroup label="City">
                 <option value="ANTIPOLO">City of Antipolo</option>
               </optgroup>
+              <optgroup label="Agencies">
+                <option value="BFP_RIZAL">BFP Rizal</option>
+                <option value="PCG_RIZAL">Coast Guard Rizal</option>
+                <option value="PNP_RIZAL">PNP Rizal</option>
+                <option value="IB_80TH">80th IB-2ID</option>
+              </optgroup>
               <optgroup label="Municipalities">
                 {RIZAL_LGUS.filter(l => l.type === 'municipality').map(lgu => (
                   <option key={lgu.code} value={lgu.code}>{lgu.name}</option>
