@@ -6,11 +6,6 @@ interface LoginProps {
   onLogin: (user: AuthenticatedUser) => void;
 }
 
-const AVAILABLE_ACCOUNTS = [
-  'PDRRMO Admin', 'Rizal PDRRMO', 'Antipolo', 'Angono', 'Baras', 'Binangonan', 'Cainta', 'Cardona',
-  'Jalajala', 'Morong', 'Rodriguez', 'Pililla', 'San Mateo', 'Tanay', 'Taytay', 'Teresa',
-];
-
 export default function Login({ onLogin }: LoginProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -110,17 +105,6 @@ export default function Login({ onLogin }: LoginProps) {
             </button>
           </form>
 
-          {/* Help Section */}
-          <div className="mt-6 pt-6 border-t border-gray-200">
-            <p className="text-xs text-gray-500 text-center mb-3">Available LGU Accounts:</p>
-            <div className="grid grid-cols-3 gap-2 text-xs text-gray-600">
-              {AVAILABLE_ACCOUNTS.map((account) => (
-                <div key={account} className="text-center py-1 px-2 bg-gray-100 rounded">
-                  {account}
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
 
         {/* Footer */}
