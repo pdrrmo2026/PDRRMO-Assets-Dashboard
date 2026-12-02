@@ -70,6 +70,11 @@ export default function App() {
       localStorage.removeItem('isAdmin');
       localStorage.removeItem('isViewer');
       localStorage.removeItem('currentUserLguCode');
+      localStorage.removeItem('pdrrmo_cached_equipment');
+      localStorage.removeItem('pdrrmo_cached_vehicles');
+      localStorage.removeItem('pdrrmo_cached_personnel');
+      localStorage.removeItem('pdrrmo_cached_acdvData');
+      localStorage.removeItem('pdrrmo_activity_logs');
     } catch {}
   }, []);
 

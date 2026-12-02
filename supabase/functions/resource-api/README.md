@@ -7,11 +7,11 @@ The browser no longer connects directly to the resource tables. Deploy this Edge
 Create `supabase/functions/resource-api/.env` locally. Keep real passwords and secrets out of Git.
 
 ```env
-APP_USERS_JSON='[{"username":"rizalpdrrmo","password":"<existing-password>","role":"admin","agency":"PDRRMO"},{"username":"PDRRMO Admin","password":"<existing-password>","role":"admin","agency":"PDRRMO"},{"username":"antipolo","password":"<existing-password>","role":"lgu","agency":"ANTIPOLO"},{"username":"angono","password":"<existing-password>","role":"lgu","agency":"ANGONO"},{"username":"baras","password":"<existing-password>","role":"lgu","agency":"BARAS"},{"username":"binangonan","password":"<existing-password>","role":"lgu","agency":"BINANGONAN"},{"username":"cainta","password":"<existing-password>","role":"lgu","agency":"CAINTA"},{"username":"cardona","password":"<existing-password>","role":"lgu","agency":"CARDONA"},{"username":"jalajala","password":"<existing-password>","role":"lgu","agency":"JALAJALA"},{"username":"morong","password":"<existing-password>","role":"lgu","agency":"MORONG"},{"username":"montalban","password":"<existing-password>","role":"lgu","agency":"RODRIGUEZ"},{"username":"pililla","password":"<existing-password>","role":"lgu","agency":"PILILLA"},{"username":"sanmateo","password":"<existing-password>","role":"lgu","agency":"SAN_MATEO"},{"username":"tanay","password":"<existing-password>","role":"lgu","agency":"TANAY"},{"username":"taytay","password":"<existing-password>","role":"lgu","agency":"TAYTAY"},{"username":"teresa","password":"<existing-password>","role":"lgu","agency":"TERESA"}]'
+APP_USERS_JSON=<account-records-with-PBKDF2-salts-and-hashes>
 APP_SESSION_SECRET=<random-secret-at-least-32-characters>
 ```
 
-Replace each password placeholder with the matching existing password. Add every account to `APP_USERS_JSON`; `montalban` uses agency code `RODRIGUEZ`. Set `role` to `admin` or `lgu`, and `agency` to its exact code from `src/types.ts`. The browser does not contain these credentials.
+The local `.env` file contains all provisioned usernames and PBKDF2-SHA256 password hashes. Add or change account records there; use `role` `admin` or `lgu`, and exact agency codes from `src/types.ts`. The browser does not contain credentials.
 
 The Viewer button intentionally has no password. It can read all records through this Edge Function, so all resource data is public to anyone who can reach the app or API. Viewer requests cannot write.
 
@@ -19,11 +19,11 @@ The Viewer button intentionally has no password. It can read all records through
 
 ## Deploy in safe order
 
-1. Link the Supabase CLI to the existing project.
-2. Set function secrets from the local file: `supabase secrets set --env-file supabase/functions/resource-api/.env`.
-3. Deploy the function: `supabase functions deploy resource-api`.
+1. Authenticate and link the Supabase CLI: `npx supabase login` then `npx supabase link --project-ref lfqsqqvyxxfrwyoyvcrj`.
+2. Set function secrets from the local file: `npx supabase secrets set --env-file supabase/functions/resource-api/.env`.
+3. Deploy the function: `npx supabase functions deploy resource-api`.
 4. Deploy the frontend. Confirm admin login, LGU scoping, and Viewer read-only access.
-5. Apply `supabase/migrations/002_lock_down_direct_data_access.sql` in the Supabase SQL Editor or with `supabase db push`.
+5. Apply `supabase/migrations/002_lock_down_direct_data_access.sql` in the Supabase SQL Editor or with `npx supabase db push`.
 6. Confirm direct table requests using the anon key cannot read or write, and confirm the Edge Function still works.
 
 The migration removes direct table policies and grants. If the function or secrets are not ready, the app cannot access resource data after the migration.
