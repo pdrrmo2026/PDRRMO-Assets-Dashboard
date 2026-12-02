@@ -9,7 +9,7 @@ const equipmentTypes = [
 ];
 
 const vehicleTypes = [
-  'Ambulance', 'Fire Truck', 'Rescue Vehicle', 'Water Tanker', 'Cargo Truck',
+  'Ambulance', 'Fire Truck', 'Rescue Vehicle', 'Water Rescue', 'Water Tanker', 'Cargo Truck',
   'Service Vehicle', 'Mobile Command Center', 'Other',
 ];
 

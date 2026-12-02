@@ -11,6 +11,7 @@ const vehicleTypes = [
   'Ambulance',
   'Fire Truck',
   'Rescue Vehicle',
+  'Water Rescue',
   'Water Tanker',
   'Cargo Truck',
   'Service Vehicle',
