@@ -60,9 +60,11 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
   const [isEditing, setIsEditing] = useState(false);
   const [editFormData, setEditFormData] = useState<any>({});
   const [customTraining, setCustomTraining] = useState('');
-  const availableResourceTypes = type === 'personnel'
-    ? []
-    : Array.from(new Set(data.flatMap(item => 'type' in item ? [item.type] : []))).sort();
+  const availableResourceTypes = type === 'vehicles'
+    ? vehicleTypes
+    : type === 'equipment'
+    ? Array.from(new Set(data.flatMap(item => 'type' in item ? [item.type] : []))).sort()
+    : [];
 
   const filteredData = data.filter((item) => {
     const matchesSearch = type === 'equipment'
