@@ -39,14 +39,14 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
 
   const agencyStats = getAgencyStats();
 
-  const generateCSV = (agencyCode: string) => {
+  const generateCSV = (agencyCode: string, reportType = downloadType) => {
     const agencyName = RIZAL_LGUS.find(l => l.code === agencyCode)?.name || 'All_Agencies';
     const timestamp = new Date().toISOString().split('T')[0];
 
     let csvContent = '';
     const rows: string[][] = [];
 
-    if (downloadType === 'all' || downloadType === 'equipment') {
+    if (reportType === 'all' || reportType === 'equipment') {
       const filteredEquipment = agencyCode === 'all'
         ? equipment
         : equipment.filter(e => e.agency === agencyCode);
@@ -61,7 +61,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
       }
     }
 
-    if (downloadType === 'all' || downloadType === 'vehicles') {
+    if (reportType === 'all' || reportType === 'vehicles') {
       const filteredVehicles = agencyCode === 'all'
         ? vehicles
         : vehicles.filter(v => v.agency === agencyCode);
@@ -76,7 +76,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
       }
     }
 
-    if (downloadType === 'all' || downloadType === 'personnel') {
+    if (reportType === 'all' || reportType === 'personnel') {
       const filteredPersonnel = agencyCode === 'all'
         ? personnel
         : personnel.filter(p => p.agency === agencyCode);
@@ -91,12 +91,12 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
       }
     }
 
-    if (downloadType === 'all' || downloadType === 'hadr_team') {
+    if (reportType === 'all' || reportType === 'hadr_team') {
       const filteredPersonnel = agencyCode === 'all'
         ? personnel
         : personnel.filter(p => p.agency === agencyCode);
 
-      if (filteredPersonnel.length > 0 || downloadType === 'hadr_team') {
+      if (filteredPersonnel.length > 0 || reportType === 'hadr_team') {
         rows.push(['=== HADR TEAM TRAINING REPORT ===']);
         rows.push(['HADR Team', 'Rizal PDRRMO/PDRRMC Personnel Trained', 'Personnel Trained (LGU)', 'LGUs Trained']);
         HADR_TEAMS.forEach(team => {
@@ -109,7 +109,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
           const lguCount = lguPersonnel.length;
           const lgusTrained = new Set(lguPersonnel.map(p => p.agency)).size;
 
-          if (personnelInTeam.length > 0 || downloadType === 'hadr_team') {
+          if (personnelInTeam.length > 0 || reportType === 'hadr_team') {
             rows.push([team, pdrrmcCount.toString(), lguCount.toString(), lgusTrained.toString()]);
           }
         });
@@ -117,7 +117,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
       }
     }
 
-    if (downloadType === 'all' || downloadType === 'acdv') {
+    if (reportType === 'all' || reportType === 'acdv') {
       const filteredACDV = agencyCode === 'all'
         ? acdvData
         : acdvData.filter(a => a.registeredLGU === agencyCode);
@@ -148,7 +148,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
     URL.revokeObjectURL(link.href);
   };
 
-  const generatePDF = (agencyCode: string, viewerMode: boolean = false) => {
+  const generatePDF = (agencyCode: string, viewerMode: boolean = false, reportType = downloadType) => {
     const agencyName = RIZAL_LGUS.find(l => l.code === agencyCode)?.name || 'All Agencies';
     const timestamp = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -337,7 +337,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
         <div class="report-subtitle">${agencyName}</div>
         <div class="report-meta">Date Generated: ${timestamp}</div>
 
-        ${downloadType === 'all' || downloadType === 'equipment' ? `
+        ${reportType === 'all' || reportType === 'equipment' ? `
         <h2>🔧 Equipment Inventory</h2>
         ${filteredEquipment.length > 0 ? `
         <table>
@@ -360,7 +360,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
         ` : '<p>No equipment records found.</p>'}
         ` : ''}
 
-        ${downloadType === 'all' || downloadType === 'vehicles' ? `
+        ${reportType === 'all' || reportType === 'vehicles' ? `
         <h2>🚗 Vehicle Inventory</h2>
         ${filteredVehicles.length > 0 ? `
         <table>
@@ -384,7 +384,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
         ` : '<p>No vehicle records found.</p>'}
         ` : ''}
 
-        ${downloadType === 'all' || downloadType === 'personnel' ? `
+        ${reportType === 'all' || reportType === 'personnel' ? `
         <h2>👥 Personnel Directory</h2>
         ${filteredPersonnel.length > 0 ? `
         <table>
@@ -407,7 +407,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
         ` : '<p>No personnel records found.</p>'}
         ` : ''}
 
-        ${downloadType === 'all' || downloadType === 'hadr_team' ? `
+        ${reportType === 'all' || reportType === 'hadr_team' ? `
         <h2>🛡️ HADR Team Training Report</h2>
         <table>
           <thead>
@@ -429,7 +429,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
       const lguCount = lguPersonnel.length;
       const lgusTrained = new Set(lguPersonnel.map(p => p.agency)).size;
 
-      if (personnelInTeam.length === 0 && downloadType !== 'hadr_team') return '';
+      if (personnelInTeam.length === 0 && reportType !== 'hadr_team') return '';
       return `
                 <tr>
                   <td>${team}</td>
@@ -443,7 +443,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
         </table>
         ` : ''}
 
-        ${downloadType === 'all' || downloadType === 'acdv' ? `
+        ${reportType === 'all' || reportType === 'acdv' ? `
         <h2>🤝 Accredited Community Disaster Volunteers (ACDV)</h2>
         ${filteredACDV.length > 0 ? `
         <table>
@@ -631,8 +631,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
                         <button
                           onClick={() => {
                             setSelectedAgency(agency.code);
-                            setDownloadType('all');
-                            setTimeout(() => generateCSV(agency.code), 100);
+                            generateCSV(agency.code, 'all');
                           }}
                           className="px-3 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors text-sm"
                           title="Download CSV"
@@ -643,8 +642,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
                       <button
                         onClick={() => {
                           setSelectedAgency(agency.code);
-                          setDownloadType('all');
-                          setTimeout(() => generatePDF(agency.code, !!isViewer), 100);
+                          generatePDF(agency.code, !!isViewer, 'all');
                         }}
                         className="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 transition-colors text-sm"
                         title={isViewer ? 'Preview PDF' : 'Print PDF'}
@@ -682,8 +680,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
                         <button
                           onClick={() => {
                             setSelectedAgency('all');
-                            setDownloadType('all');
-                            setTimeout(() => generateCSV('all'), 100);
+                            generateCSV('all', 'all');
                           }}
                           className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition-colors text-sm"
                           title="Download All CSV"
@@ -693,8 +690,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
                         <button
                           onClick={() => {
                             setSelectedAgency('all');
-                            setDownloadType('all');
-                            setTimeout(() => generatePDF('all'), 100);
+                            generatePDF('all', false, 'all');
                           }}
                           className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-sm"
                           title="Print All PDF"
@@ -726,10 +722,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
           </div>
           {!isViewer && (
             <button
-              onClick={() => {
-                setDownloadType('equipment');
-                generateCSV('all');
-              }}
+              onClick={() => generateCSV('all', 'equipment')}
               style={{width:'100%',marginTop:'16px',padding:'8px 0',background:'rgba(255,255,255,0.2)',borderRadius:'8px',color:'#fff',border:'1px solid rgba(255,255,255,0.4)',cursor:'pointer',fontWeight:'600',fontSize:'14px'}}
               onMouseOver={e=>(e.currentTarget.style.background='rgba(255,255,255,0.35)')}
               onMouseOut={e=>(e.currentTarget.style.background='rgba(255,255,255,0.2)')}
@@ -750,10 +743,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
           </div>
           {!isViewer && (
             <button
-              onClick={() => {
-                setDownloadType('vehicles');
-                generateCSV('all');
-              }}
+              onClick={() => generateCSV('all', 'vehicles')}
               style={{width:'100%',marginTop:'16px',padding:'8px 0',background:'rgba(255,255,255,0.2)',borderRadius:'8px',color:'#fff',border:'1px solid rgba(255,255,255,0.4)',cursor:'pointer',fontWeight:'600',fontSize:'14px'}}
               onMouseOver={e=>(e.currentTarget.style.background='rgba(255,255,255,0.35)')}
               onMouseOut={e=>(e.currentTarget.style.background='rgba(255,255,255,0.2)')}
@@ -774,10 +764,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
           </div>
           {!isViewer && (
             <button
-              onClick={() => {
-                setDownloadType('personnel');
-                generateCSV('all');
-              }}
+              onClick={() => generateCSV('all', 'personnel')}
               style={{width:'100%',marginTop:'16px',padding:'8px 0',background:'rgba(255,255,255,0.2)',borderRadius:'8px',color:'#fff',border:'1px solid rgba(255,255,255,0.4)',cursor:'pointer',fontWeight:'600',fontSize:'14px'}}
               onMouseOver={e=>(e.currentTarget.style.background='rgba(255,255,255,0.35)')}
               onMouseOut={e=>(e.currentTarget.style.background='rgba(255,255,255,0.2)')}
@@ -798,10 +785,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
           </div>
           {!isViewer && (
             <button
-              onClick={() => {
-                setDownloadType('acdv');
-                generateCSV('all');
-              }}
+              onClick={() => generateCSV('all', 'acdv')}
               style={{width:'100%',marginTop:'16px',padding:'8px 0',background:'rgba(255,255,255,0.2)',borderRadius:'8px',color:'#fff',border:'1px solid rgba(255,255,255,0.4)',cursor:'pointer',fontWeight:'600',fontSize:'14px'}}
               onMouseOver={e=>(e.currentTarget.style.background='rgba(255,255,255,0.35)')}
               onMouseOut={e=>(e.currentTarget.style.background='rgba(255,255,255,0.2)')}
