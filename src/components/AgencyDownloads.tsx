@@ -1,17 +1,21 @@
 import { useState } from 'react';
-import { Equipment, Vehicle, Personnel, ACDV, RIZAL_LGUS, HADR_TEAMS, getPersonnelTrainingLabels } from '../types';
+import { Equipment, Vehicle, Personnel, ACDV, LGUCode, RIZAL_LGUS, HADR_TEAMS, getPersonnelTrainingLabels } from '../types';
 
 interface AgencyDownloadsProps {
   equipment: Equipment[];
   vehicles: Vehicle[];
   personnel: Personnel[];
   acdvData: ACDV[];
+  currentUserLguCode: LGUCode;
+  isAdmin: boolean;
   isViewer?: boolean;
 }
 
-export default function AgencyDownloads({ equipment, vehicles, personnel, acdvData, isViewer }: AgencyDownloadsProps) {
+export default function AgencyDownloads({ equipment, vehicles, personnel, acdvData, currentUserLguCode, isAdmin, isViewer }: AgencyDownloadsProps) {
   const [selectedAgency, setSelectedAgency] = useState<string>('all');
   const [downloadType, setDownloadType] = useState<'all' | 'equipment' | 'vehicles' | 'personnel' | 'acdv' | 'hadr_team'>('all');
+  const isLguUser = !isAdmin && !isViewer;
+  const selectedAgencyCode = isLguUser ? currentUserLguCode : selectedAgency;
 
   // Helper: get full municipality/LGU name from code
   const getMunicipalityName = (code: string) => {
@@ -37,7 +41,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
     });
   };
 
-  const agencyStats = getAgencyStats();
+  const agencyStats = getAgencyStats().filter(agency => !isLguUser || agency.code === currentUserLguCode);
 
   const generateCSV = (agencyCode: string, reportType = downloadType) => {
     const agencyName = RIZAL_LGUS.find(l => l.code === agencyCode)?.name || 'All_Agencies';
@@ -519,28 +523,35 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Select Agency/LGU</label>
             <select
-              value={selectedAgency}
+              value={selectedAgencyCode}
               onChange={(e) => setSelectedAgency(e.target.value)}
+              disabled={isLguUser}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
-              <option value="all">All Agencies (Provincial Summary)</option>
-              <optgroup label="Provincial">
-                <option value="PDRRMO">PDRRMO - Province of Rizal</option>
-              </optgroup>
-              <optgroup label="City">
-                <option value="ANTIPOLO">City of Antipolo</option>
-              </optgroup>
-              <optgroup label="Agencies">
-                <option value="BFP_RIZAL">BFP Rizal</option>
-                <option value="PCG_RIZAL">Coast Guard Rizal</option>
-                <option value="PNP_RIZAL">PNP Rizal</option>
-                <option value="IB_80TH">80th IB-2ID</option>
-              </optgroup>
-              <optgroup label="Municipalities">
-                {RIZAL_LGUS.filter(l => l.type === 'municipality').map(lgu => (
-                  <option key={lgu.code} value={lgu.code}>{lgu.name}</option>
-                ))}
-              </optgroup>
+              {isLguUser ? (
+                <option value={currentUserLguCode}>{getMunicipalityName(currentUserLguCode)}</option>
+              ) : (
+                <>
+                  <option value="all">All Agencies (Provincial Summary)</option>
+                  <optgroup label="Provincial">
+                    <option value="PDRRMO">PDRRMO - Province of Rizal</option>
+                  </optgroup>
+                  <optgroup label="City">
+                    <option value="ANTIPOLO">City of Antipolo</option>
+                  </optgroup>
+                  <optgroup label="Agencies">
+                    <option value="BFP_RIZAL">BFP Rizal</option>
+                    <option value="PCG_RIZAL">Coast Guard Rizal</option>
+                    <option value="PNP_RIZAL">PNP Rizal</option>
+                    <option value="IB_80TH">80th IB-2ID</option>
+                  </optgroup>
+                  <optgroup label="Municipalities">
+                    {RIZAL_LGUS.filter(l => l.type === 'municipality').map(lgu => (
+                      <option key={lgu.code} value={lgu.code}>{lgu.name}</option>
+                    ))}
+                  </optgroup>
+                </>
+              )}
             </select>
           </div>
 
@@ -564,14 +575,14 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
         <div className="mt-6 flex flex-wrap gap-3">
           {!isViewer && (
             <button
-              onClick={() => generateCSV(selectedAgency)}
+              onClick={() => generateCSV(selectedAgencyCode)}
               className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
             >
               <span>📊</span> Download CSV
             </button>
           )}
           <button
-            onClick={() => generatePDF(selectedAgency, !!isViewer)}
+            onClick={() => generatePDF(selectedAgencyCode, !!isViewer)}
             className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
           >
             <span>📄</span> {isViewer ? 'Preview PDF Report' : 'Print PDF Report'}
@@ -662,7 +673,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
               ))}
               {/* Total Row */}
               <tr className="bg-gray-100 font-bold">
-                <td className="px-4 py-3 text-gray-800">PROVINCIAL TOTAL</td>
+                <td className="px-4 py-3 text-gray-800">{isLguUser ? `${getMunicipalityName(currentUserLguCode)} TOTAL` : 'PROVINCIAL TOTAL'}</td>
                 <td className="px-4 py-3 text-center">-</td>
                 <td className="px-4 py-3 text-center text-blue-600">
                   {agencyStats.reduce((sum, a) => sum + a.equipmentCount, 0)}
@@ -681,7 +692,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex justify-center gap-2">
-                    {!isViewer && (
+                    {(isAdmin || isViewer) && (
                       <>
                         <button
                           onClick={() => {

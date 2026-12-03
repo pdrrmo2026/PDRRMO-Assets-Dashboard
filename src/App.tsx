@@ -442,7 +442,7 @@ export default function App() {
       case 'gis-map':
         return <GISMap equipment={equipment} vehicles={vehicles} personnel={personnel} acdvData={acdvData} />;
       case 'agency-downloads':
-        return <AgencyDownloads equipment={equipment} vehicles={vehicles} personnel={personnel} acdvData={acdvData} isViewer={isViewer} />;
+        return <AgencyDownloads equipment={equipment} vehicles={vehicles} personnel={personnel} acdvData={acdvData} currentUserLguCode={currentUserLguCode} isAdmin={isAdmin} isViewer={isViewer} />;
       case 'acdv-form':
         return <ACDVForm onSubmit={addACDV} currentUserLguCode={currentUserLguCode} isAdmin={isAdmin} />;
       case 'acdv-list':
