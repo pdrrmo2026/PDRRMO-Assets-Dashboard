@@ -8,6 +8,7 @@ import {
   fetchVehicles, insertVehicle, updateVehicleInDB, deleteVehicle,
   fetchPersonnel, insertPersonnel, updatePersonnelInDB, deletePersonnel,
   fetchACDV, insertACDV, updateACDVInDB, deleteACDV,
+  fetchActivityLogs, recordViewerLogin,
 } from './lib/db';
 import type { AuthenticatedUser } from './lib/db';
 
@@ -89,16 +90,18 @@ export default function App() {
   const loadData = useCallback(async (silent = false) => {
     if (!silent) setIsLoading(true);
     try {
-      const [eq, veh, pers, acdv] = await Promise.all([
+      const [eq, veh, pers, acdv, logs] = await Promise.all([
         fetchEquipment(),
         fetchVehicles(),
         fetchPersonnel(),
         fetchACDV(),
+        fetchActivityLogs(),
       ]);
       setEquipment(dedupeItems(eq));
       setVehicles(dedupeVehicles(veh));
       setPersonnel(dedupeItems(pers));
       setACDVData(acdv);
+      setActivityLogs(logs);
       setDbOffline(false);
       setRetryCount(0);
     } catch (err: any) {
@@ -139,7 +142,8 @@ export default function App() {
   }, [isLoggedIn, loadData]);
 
   // ── Auth handlers ─────────────────────────────────────────────
-  const handleLogin = (user: AuthenticatedUser) => {
+  const handleLogin = async (user: AuthenticatedUser) => {
+    if (user.role === 'viewer') await recordViewerLogin();
     setEquipment([]);
     setVehicles([]);
     setPersonnel([]);
@@ -172,6 +176,11 @@ export default function App() {
     localStorage.removeItem('currentUserLguCode');
   };
 
+  const recordActivityLocally = (log: ActivityLog) => {
+    const actorRole = isAdmin ? 'admin' : isViewer ? 'viewer' : 'lgu';
+    setActivityLogs((prev) => [{ ...log, actorUsername: currentUser, actorRole }, ...prev]);
+  };
+
   const addEquipment = async (item: Omit<Equipment, 'id' | 'dateAdded'>) => {
     try {
       const saved = await insertEquipment(item);
@@ -185,7 +194,7 @@ export default function App() {
         date: saved.dateAdded || new Date().toISOString().split('T')[0],
         timestamp: Date.now(),
       };
-      setActivityLogs((prev) => [newLog, ...prev]);
+      recordActivityLocally(newLog);
     } catch (err: any) {
       alert(`Error saving equipment: ` + (err?.message ?? err));
     }
@@ -204,7 +213,7 @@ export default function App() {
         date: saved.dateAdded || new Date().toISOString().split('T')[0],
         timestamp: Date.now(),
       };
-      setActivityLogs((prev) => [newLog, ...prev]);
+      recordActivityLocally(newLog);
     } catch (err: any) {
       alert(`Error saving vehicle: ` + (err?.message ?? err));
     }
@@ -223,7 +232,7 @@ export default function App() {
         date: saved.dateAdded || new Date().toISOString().split('T')[0],
         timestamp: Date.now(),
       };
-      setActivityLogs((prev) => [newLog, ...prev]);
+      recordActivityLocally(newLog);
     } catch (err: any) {
       alert(`Error saving personnel: ` + (err?.message ?? err));
     }
@@ -242,7 +251,7 @@ export default function App() {
         date: saved.dateAdded || new Date().toISOString().split('T')[0],
         timestamp: Date.now(),
       };
-      setActivityLogs((prev) => [newLog, ...prev]);
+      recordActivityLocally(newLog);
     } catch (err: any) {
       alert(`Error saving acdv: ` + (err?.message ?? err));
     }
@@ -262,7 +271,7 @@ export default function App() {
         date: new Date().toISOString().split('T')[0],
         timestamp: Date.now(),
       };
-      setActivityLogs((prev) => [editLog, ...prev]);
+      recordActivityLocally(editLog);
     } catch (err: any) {
       alert('Error updating equipment: ' + (err?.message ?? err));
     }
@@ -281,7 +290,7 @@ export default function App() {
         date: new Date().toISOString().split('T')[0],
         timestamp: Date.now(),
       };
-      setActivityLogs((prev) => [editLog, ...prev]);
+      recordActivityLocally(editLog);
     } catch (err: any) {
       alert('Error updating vehicle: ' + (err?.message ?? err));
     }
@@ -300,7 +309,7 @@ export default function App() {
         date: new Date().toISOString().split('T')[0],
         timestamp: Date.now(),
       };
-      setActivityLogs((prev) => [editLog, ...prev]);
+      recordActivityLocally(editLog);
     } catch (err: any) {
       alert('Error updating personnel: ' + (err?.message ?? err));
     }
@@ -319,7 +328,7 @@ export default function App() {
         date: new Date().toISOString().split('T')[0],
         timestamp: Date.now(),
       };
-      setActivityLogs((prev) => [editLog, ...prev]);
+      recordActivityLocally(editLog);
     } catch (err: any) {
       alert('Error updating ACDV: ' + (err?.message ?? err));
     }
@@ -340,7 +349,7 @@ export default function App() {
           date: new Date().toISOString().split('T')[0],
           timestamp: Date.now(),
         };
-        setActivityLogs((prev) => [delLog, ...prev]);
+        recordActivityLocally(delLog);
       }
     } catch (err: any) {
       alert('Error deleting equipment: ' + (err?.message ?? err));
@@ -362,7 +371,7 @@ export default function App() {
           date: new Date().toISOString().split('T')[0],
           timestamp: Date.now(),
         };
-        setActivityLogs((prev) => [delLog, ...prev]);
+        recordActivityLocally(delLog);
       }
     } catch (err: any) {
       alert('Error deleting vehicle: ' + (err?.message ?? err));
@@ -384,7 +393,7 @@ export default function App() {
           date: new Date().toISOString().split('T')[0],
           timestamp: Date.now(),
         };
-        setActivityLogs((prev) => [delLog, ...prev]);
+        recordActivityLocally(delLog);
       }
     } catch (err: any) {
       alert('Error deleting personnel: ' + (err?.message ?? err));
@@ -406,7 +415,7 @@ export default function App() {
           date: new Date().toISOString().split('T')[0],
           timestamp: Date.now(),
         };
-        setActivityLogs((prev) => [delLog, ...prev]);
+        recordActivityLocally(delLog);
       }
     } catch (err: any) {
       alert('Error deleting ACDV: ' + (err?.message ?? err));

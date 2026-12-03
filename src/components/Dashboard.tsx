@@ -11,7 +11,7 @@ interface DashboardProps {
 export default function Dashboard({ equipment, vehicles, personnel, activityLogs = [] }: DashboardProps) {
   const [showAllLogsModal, setShowAllLogsModal] = useState(false);
   const [logSearchQuery, setLogSearchQuery] = useState('');
-  const [logTypeFilter, setLogTypeFilter] = useState<'all' | 'equipment' | 'vehicle' | 'personnel'>('all');
+  const [logTypeFilter, setLogTypeFilter] = useState<'all' | 'login' | 'equipment' | 'vehicle' | 'personnel' | 'acdv'>('all');
 
   const totalEquipment = equipment.reduce((sum, e) => sum + e.quantity, 0);
   const activePersonnel = personnel.filter(p => p.status === 'Active').length;
@@ -30,17 +30,8 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
   // Synthesize complete historical activity logs (including both created & updated logs)
   const allLogs: ActivityLog[] = (() => {
     if (activityLogs && activityLogs.length > 0) {
-      // Deduplicate activity logs by key
-      const seen = new Set<string>();
-      const deduped: ActivityLog[] = [];
-      for (const log of activityLogs) {
-        const key = `${log.type}_${log.action}_${(log.name || '').trim().toLowerCase()}_${log.date}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          deduped.push(log);
-        }
-      }
-      return deduped.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      return [...activityLogs].sort((a, b) =>
+        (b.timestamp ?? new Date(b.date).getTime()) - (a.timestamp ?? new Date(a.date).getTime()));
     }
 
     // Baseline historical logs from all records
@@ -71,6 +62,7 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
     const matchSearch = !logSearchQuery || 
       (log.name && log.name.toLowerCase().includes(logSearchQuery.toLowerCase())) ||
       (log.agency && log.agency.toLowerCase().includes(logSearchQuery.toLowerCase())) ||
+      (log.actorUsername && log.actorUsername.toLowerCase().includes(logSearchQuery.toLowerCase())) ||
       (log.date && log.date.includes(logSearchQuery));
     return matchType && matchSearch;
   });
@@ -288,9 +280,10 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0 ${
                     item.type === 'equipment' ? 'bg-blue-100 text-blue-600' :
                     item.type === 'vehicle' ? 'bg-green-100 text-green-600' :
+                    item.type === 'login' ? 'bg-purple-100 text-purple-600' :
                     'bg-orange-100 text-orange-600'
                   }`}>
-                    {item.type === 'equipment' ? '🔧' : item.type === 'vehicle' ? '🚗' : '👤'}
+                    {item.type === 'equipment' ? '🔧' : item.type === 'vehicle' ? '🚗' : item.type === 'login' ? '🔐' : item.type === 'acdv' ? '🤝' : '👤'}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
@@ -306,6 +299,8 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
                     <div className="flex items-center gap-2 text-xs text-gray-400 mt-0.5">
                       <span>{item.date}</span>
                       {item.agency && <span>• {item.agency}</span>}
+                      {item.actorUsername && item.type !== 'login' && <span>• by {item.actorUsername}</span>}
+                      {item.type === 'login' && item.actorRole && <span>• {item.actorRole}</span>}
                     </div>
                   </div>
                 </div>
@@ -315,15 +310,6 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
               )}
             </div>
           </div>
-          {allLogs.length > 7 && (
-            <button
-              type="button"
-              onClick={() => setShowAllLogsModal(true)}
-              className="mt-4 w-full py-2 bg-gray-50 hover:bg-gray-100 text-gray-600 text-xs font-semibold rounded-lg border border-gray-200 transition-colors text-center"
-            >
-              📜 Tingnan Lahat ng Lumang Logs & Edits ({allLogs.length} total)
-            </button>
-          )}
         </div>
       </div>
 
@@ -353,7 +339,7 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
             {/* Filter and Search Bar */}
             <div className="p-4 bg-gray-50 border-b border-gray-200 flex flex-wrap gap-3 items-center justify-between">
               <div className="flex items-center gap-2 flex-wrap">
-                {(['all', 'equipment', 'vehicle', 'personnel'] as const).map(tab => (
+                {(['all', 'login', 'equipment', 'vehicle', 'personnel', 'acdv'] as const).map(tab => (
                   <button
                     key={tab}
                     type="button"
@@ -364,7 +350,7 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
                         : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
                     }`}
                   >
-                    {tab === 'all' ? 'Lahat (All Logs)' : tab === 'equipment' ? '🔧 Equipment' : tab === 'vehicle' ? '🚗 Vehicles' : '👤 Personnel'}
+                    {tab === 'all' ? 'Lahat (All Logs)' : tab === 'login' ? '🔐 Login' : tab === 'equipment' ? '🔧 Equipment' : tab === 'vehicle' ? '🚗 Vehicles' : tab === 'acdv' ? '🤝 ACDV' : '👤 Personnel'}
                   </button>
                 ))}
               </div>
@@ -390,7 +376,7 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
                   <div key={item.id || idx} className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg hover:bg-blue-50/30 transition-colors">
                     <div className="flex items-center gap-3">
                       <span className="text-xl">
-                        {item.type === 'equipment' ? '🔧' : item.type === 'vehicle' ? '🚗' : '👤'}
+                        {item.type === 'equipment' ? '🔧' : item.type === 'vehicle' ? '🚗' : item.type === 'login' ? '🔐' : item.type === 'acdv' ? '🤝' : '👤'}
                       </span>
                       <div>
                         <div className="flex items-center gap-2">
@@ -404,7 +390,7 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
                           </span>
                         </div>
                         <p className="text-xs text-gray-500 mt-0.5">
-                          Uri: <span className="capitalize">{item.type}</span> {item.agency ? `• LGU / Agency: ${item.agency}` : ''}
+                          Uri: <span className="capitalize">{item.type}</span> {item.agency ? `• LGU / Agency: ${item.agency}` : ''} {item.actorUsername ? `• By: ${item.actorUsername}${item.actorRole ? ` (${item.actorRole})` : ''}` : ''}
                         </p>
                       </div>
                     </div>

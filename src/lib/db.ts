@@ -4,7 +4,7 @@
  */
 
 import { supabase } from './supabase';
-import type { Equipment, Vehicle, Personnel, ACDV, ACDVPersonnel, LGUCode } from '../types';
+import type { Equipment, Vehicle, Personnel, ACDV, ACDVPersonnel, ActivityLog, LGUCode } from '../types';
 
 export interface AuthenticatedUser {
   username: string;
@@ -40,6 +40,25 @@ export function startPublicViewerSession(): AuthenticatedUser {
 
 export function clearApiSession() {
   apiAccessToken = null;
+}
+
+export async function fetchActivityLogs(): Promise<ActivityLog[]> {
+  const rows = await invokeResourceApi<any[]>({ action: 'fetch-activity-logs' });
+  return rows.map((row): ActivityLog => ({
+    id: row.id,
+    type: row.type,
+    action: row.action,
+    name: row.name,
+    agency: row.agency ?? undefined,
+    date: row.created_at.slice(0, 10),
+    timestamp: Date.parse(row.created_at),
+    actorUsername: row.actor_username,
+    actorRole: row.actor_role,
+  }));
+}
+
+export async function recordViewerLogin(): Promise<void> {
+  await invokeResourceApi({ action: 'record-viewer-login' }, null);
 }
 
 // ─────────────────────────────────────────────

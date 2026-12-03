@@ -121,12 +121,14 @@ export interface ACDVPersonnel {
 
 export interface ActivityLog {
   id: string;
-  type: 'equipment' | 'vehicle' | 'personnel' | 'acdv';
-  action: 'Added' | 'Updated' | 'Deleted';
+  type: 'login' | 'equipment' | 'vehicle' | 'personnel' | 'acdv';
+  action: 'Logged In' | 'Added' | 'Updated' | 'Deleted';
   name: string;
   agency?: string;
   date: string;
   timestamp?: number;
+  actorUsername?: string;
+  actorRole?: 'admin' | 'lgu' | 'viewer';
 }
 
 export const HADR_TEAMS = [

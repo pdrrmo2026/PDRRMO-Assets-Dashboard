@@ -21,6 +21,28 @@ type AppSession = {
   exp: number;
 };
 
+type ActivityActor = {
+  username: string;
+  role: 'admin' | 'lgu' | 'viewer';
+  agency: string;
+};
+
+async function recordActivity(
+  actor: ActivityActor,
+  event: { type: 'login' | 'equipment' | 'vehicle' | 'personnel' | 'acdv'; action: 'Logged In' | 'Added' | 'Updated' | 'Deleted'; name: string; agency: string },
+) {
+  const { error } = await supabase.from('activity_logs').insert({
+    type: event.type,
+    action: event.action,
+    name: event.name,
+    agency: event.agency,
+    actor_username: actor.username,
+    actor_role: actor.role,
+    actor_agency: actor.agency,
+  });
+  if (error) throw error;
+}
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -153,6 +175,17 @@ function pickResourceFields(resource: string, item: Record<string, any>) {
     .map(column => [column, item[column]]));
 }
 
+function resourceActivityType(resource: string): 'equipment' | 'vehicle' | 'personnel' {
+  if (resource === 'equipment' || resource === 'vehicle' || resource === 'personnel') return resource;
+  throw new Response('Unknown resource type', { status: 400 });
+}
+
+function resourceActivityName(resource: string, row: Record<string, any>) {
+  return resource === 'vehicle'
+    ? `${row.brand ?? ''} ${row.model ?? ''}`.trim()
+    : String(row.name ?? '').trim();
+}
+
 async function login(username: string, password: string) {
   let accounts: Account[];
   try {
@@ -168,8 +201,15 @@ async function login(username: string, password: string) {
   if (!hashesMatch(submittedHash, decodeBase64Url(account.passwordHash))) {
     throw new Response('Invalid username or password', { status: 401 });
   }
+  const token = await createSession(account);
+  await recordActivity(account, {
+    type: 'login',
+    action: 'Logged In',
+    name: account.username,
+    agency: account.agency,
+  });
   return {
-    token: await createSession(account),
+    token,
     user: { username: account.username, role: account.role, agency: account.agency },
   };
 }
@@ -201,6 +241,35 @@ async function handleResourceAction(action: string, body: Record<string, any>, s
     vehicle: 'vehicles',
     personnel: 'personnel',
   };
+  if (action === 'fetch-activity-logs') {
+    const logs: any[] = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      let query = supabase
+        .from('activity_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (session?.role === 'lgu') query = query.eq('actor_agency', session.agency);
+      const { data, error } = await query;
+      if (error) throw error;
+      const page = data ?? [];
+      logs.push(...page);
+      if (page.length < pageSize) return logs;
+    }
+  }
+  if (action === 'record-viewer-login') {
+    if (session) throw new Response('Viewer login action is only for public viewer sessions', { status: 403 });
+    const viewer: ActivityActor = { username: 'Viewer', role: 'viewer', agency: 'PDRRMO' };
+    await recordActivity(viewer, {
+      type: 'login',
+      action: 'Logged In',
+      name: viewer.username,
+      agency: viewer.agency,
+    });
+    return { success: true };
+  }
   if (action === 'fetch-downloads') {
     const agencyCode = body.agency === undefined || body.agency === 'all' ? undefined : body.agency;
     if (agencyCode !== undefined && (typeof agencyCode !== 'string' || !agencies.has(agencyCode))) {
@@ -254,16 +323,28 @@ async function handleResourceAction(action: string, body: Record<string, any>, s
       } else {
         organization.acdv_personnel = [];
       }
+      await recordActivity(session, {
+        type: 'acdv',
+        action: 'Added',
+        name: organization.organization_name,
+        agency: organization.registered_lgu,
+      });
       return organization;
     }
 
     const { data: current, error: fetchError } = await supabase
-      .from('acdv').select('id, registered_lgu').eq('id', body.id).single();
+      .from('acdv').select('id, registered_lgu, organization_name').eq('id', body.id).single();
     if (fetchError) throw fetchError;
     assertCanWrite(session, current.registered_lgu);
     if (operation === 'delete') {
       const { error } = await supabase.from('acdv').delete().eq('id', body.id);
       if (error) throw error;
+      await recordActivity(session, {
+        type: 'acdv',
+        action: 'Deleted',
+        name: current.organization_name,
+        agency: current.registered_lgu,
+      });
       return { success: true };
     }
 
@@ -292,6 +373,12 @@ async function handleResourceAction(action: string, body: Record<string, any>, s
     } else {
       organization.acdv_personnel = [];
     }
+    await recordActivity(session, {
+      type: 'acdv',
+      action: 'Updated',
+      name: organization.organization_name,
+      agency: organization.registered_lgu,
+    });
     return organization;
   }
 
@@ -301,16 +388,29 @@ async function handleResourceAction(action: string, body: Record<string, any>, s
     assertCanWrite(session, item.agency);
     const { data, error } = await supabase.from(table).insert(item).select().single();
     if (error) throw error;
+    await recordActivity(session, {
+      type: resourceActivityType(resource),
+      action: 'Added',
+      name: resourceActivityName(resource, data),
+      agency: data.agency,
+    });
     return data;
   }
 
+  const currentFields = resource === 'vehicle' ? 'id, agency, brand, model' : 'id, agency, name';
   const { data: current, error: fetchError } = await supabase
-    .from(table).select('id, agency').eq('id', body.id ?? body.item.id).single();
+    .from(table).select(currentFields).eq('id', body.id ?? body.item.id).single();
   if (fetchError) throw fetchError;
   assertCanWrite(session, current.agency);
   if (operation === 'delete') {
     const { error } = await supabase.from(table).delete().eq('id', current.id);
     if (error) throw error;
+    await recordActivity(session, {
+      type: resourceActivityType(resource),
+      action: 'Deleted',
+      name: resourceActivityName(resource, current),
+      agency: current.agency,
+    });
     return { success: true };
   }
 
@@ -318,6 +418,12 @@ async function handleResourceAction(action: string, body: Record<string, any>, s
   assertCanWrite(session, item.agency);
   const { data, error } = await supabase.from(table).update(item).eq('id', current.id).select().single();
   if (error) throw error;
+  await recordActivity(session, {
+    type: resourceActivityType(resource),
+    action: 'Updated',
+    name: resourceActivityName(resource, data),
+    agency: data.agency,
+  });
   return data;
 }
 
@@ -338,7 +444,8 @@ Deno.serve(async (request: Request) => {
 
     const session = await getSession(request);
     const isReadAction = String(body.action ?? '').startsWith('fetch-');
-    if (!session && !isReadAction) throw new Response('Login required', { status: 401 });
+    const isViewerLogin = body.action === 'record-viewer-login';
+    if (!session && !isReadAction && !isViewerLogin) throw new Response('Login required', { status: 401 });
     return jsonResponse(await handleResourceAction(String(body.action ?? ''), body, session));
   } catch (error) {
     if (error instanceof Response) return jsonResponse({ error: await error.text() }, error.status);

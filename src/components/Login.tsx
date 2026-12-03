@@ -3,7 +3,7 @@ import { authenticateUser, startPublicViewerSession } from '../lib/db';
 import type { AuthenticatedUser } from '../lib/db';
 
 interface LoginProps {
-  onLogin: (user: AuthenticatedUser) => void;
+  onLogin: (user: AuthenticatedUser) => void | Promise<void>;
 }
 
 export default function Login({ onLogin }: LoginProps) {
@@ -19,7 +19,7 @@ export default function Login({ onLogin }: LoginProps) {
     setIsSubmitting(true);
     try {
       const user = await authenticateUser(username, password);
-      onLogin(user);
+      await onLogin(user);
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : 'Login failed.');
     } finally {
@@ -45,8 +45,19 @@ export default function Login({ onLogin }: LoginProps) {
             <h2 className="text-xl font-semibold text-gray-800 text-center sm:text-left">LGUs Login</h2>
             <button
               type="button"
-              onClick={() => onLogin(startPublicViewerSession())}
-              className="px-4 py-2 bg-purple-100 text-purple-700 hover:bg-purple-200 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
+              disabled={isSubmitting}
+              onClick={async () => {
+                setError('');
+                setIsSubmitting(true);
+                try {
+                  await onLogin(startPublicViewerSession());
+                } catch (loginError) {
+                  setError(loginError instanceof Error ? loginError.message : 'Viewer login failed.');
+                } finally {
+                  setIsSubmitting(false);
+                }
+              }}
+              className="px-4 py-2 bg-purple-100 text-purple-700 hover:bg-purple-200 disabled:opacity-60 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
             >
               <span>👁️</span> Viewers Login
             </button>
