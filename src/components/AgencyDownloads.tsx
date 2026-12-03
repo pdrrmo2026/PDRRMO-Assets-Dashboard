@@ -1,6 +1,18 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Equipment, Vehicle, Personnel, ACDV, LGUCode, RIZAL_LGUS, HADR_TEAMS, getPersonnelTrainingLabels } from '../types';
 import { fetchDownloadsData } from '../lib/db';
+
+let html2pdfImport: Promise<typeof import('html2pdf.js')> | undefined;
+
+function loadHtml2pdf() {
+  if (!html2pdfImport) {
+    html2pdfImport = import('html2pdf.js').catch(error => {
+      html2pdfImport = undefined;
+      throw error;
+    });
+  }
+  return html2pdfImport;
+}
 
 interface AgencyDownloadsProps {
   equipment: Equipment[];
@@ -21,6 +33,12 @@ export default function AgencyDownloads({
   isAdmin,
   isViewer,
 }: AgencyDownloadsProps) {
+  useEffect(() => {
+    void loadHtml2pdf().catch(error => {
+      setExportError(error instanceof Error ? error.message : String(error));
+    });
+  }, []);
+
   const isLguUser = !isAdmin && !isViewer;
   const defaultAgencyCode = isLguUser ? currentUserLguCode : 'all';
   const [selectedAgency, setSelectedAgency] = useState<string>(defaultAgencyCode);
@@ -637,13 +655,13 @@ export default function AgencyDownloads({
     reportStyle.textContent = scopedStyles;
     reportContainer.prepend(reportStyle);
     document.body.append(reportContainer);
-    void import('html2pdf.js')
+    void loadHtml2pdf()
       .then(({ default: html2pdf }) => html2pdf()
         .set({
           filename: getFileName(agencyCode, 'pdf'),
           margin: 0.5,
           image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true },
+          html2canvas: { scale: 1.5, useCORS: true },
           jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' },
         })
         .from(reportContainer)

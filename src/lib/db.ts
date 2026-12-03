@@ -270,13 +270,19 @@ export async function fetchACDV(agencyCode?: LGUCode): Promise<ACDV[]> {
 }
 
 export async function fetchDownloadsData(agencyCode: LGUCode) {
-  const [equipment, vehicles, personnel, acdvData] = await Promise.all([
-    fetchEquipment(agencyCode),
-    fetchVehicles(agencyCode),
-    fetchPersonnel(agencyCode),
-    fetchACDV(agencyCode),
-  ]);
-  return { equipment, vehicles, personnel, acdvData };
+  const data = await invokeResourceApi<{
+    equipment: any[];
+    vehicles: any[];
+    personnel: any[];
+    acdvData: any[];
+  }>({ action: 'fetch-downloads', agency: agencyCode });
+  return {
+    equipment: data.equipment.map(mapEquipmentFromDB),
+    vehicles: data.vehicles.map(mapVehicleFromDB),
+    personnel: data.personnel.map(mapPersonnelFromDB),
+    acdvData: data.acdvData.map((row: any) =>
+      mapACDVFromDB(row, (row.acdv_personnel ?? []).map(mapACDVPersonnelFromDB))),
+  };
 }
 
 export async function insertACDV(item: Omit<ACDV, 'id' | 'dateAdded'>): Promise<ACDV> {

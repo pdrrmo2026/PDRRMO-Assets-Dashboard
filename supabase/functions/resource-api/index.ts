@@ -201,6 +201,19 @@ async function handleResourceAction(action: string, body: Record<string, any>, s
     vehicle: 'vehicles',
     personnel: 'personnel',
   };
+  if (action === 'fetch-downloads') {
+    const agencyCode = body.agency === undefined || body.agency === 'all' ? undefined : body.agency;
+    if (agencyCode !== undefined && (typeof agencyCode !== 'string' || !agencies.has(agencyCode))) {
+      throw new Response('Invalid agency', { status: 400 });
+    }
+    const [equipment, vehicles, personnel, acdvData] = await Promise.all([
+      fetchResource(resources.equipment, session, agencyCode),
+      fetchResource(resources.vehicle, session, agencyCode),
+      fetchResource(resources.personnel, session, agencyCode),
+      fetchACDV(session, agencyCode),
+    ]);
+    return { equipment, vehicles, personnel, acdvData };
+  }
   const [, operation, resource] = action.match(/^(fetch|insert|update|delete)-(equipment|vehicle|personnel|acdv)$/) ?? [];
   if (!resource || !operation) throw new Response('Unknown action', { status: 400 });
   if (operation === 'fetch') {
