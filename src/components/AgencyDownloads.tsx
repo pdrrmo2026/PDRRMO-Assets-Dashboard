@@ -685,7 +685,7 @@ export default function AgencyDownloads({
   const renderExportActions = (agencyCode: string, reportType: DownloadReportType, compact = false, includePrint = false, cardLayout = false) => {
     const canDownloadFiles = !isLguUser || agencyCode === currentUserLguCode;
     const actionButtonClass = cardLayout
-      ? 'inline-flex w-full min-h-8 items-center justify-center gap-1 px-1 text-[11px] whitespace-nowrap rounded border border-black bg-white text-black hover:bg-gray-100'
+      ? 'inline-flex min-w-0 w-full min-h-8 items-center justify-center gap-1 px-1 text-[11px] whitespace-nowrap rounded border border-black bg-white text-black hover:bg-gray-100'
       : `inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded border border-black bg-white text-black hover:bg-gray-100`;
     return (
       <div className={cardLayout
@@ -769,76 +769,76 @@ export default function AgencyDownloads({
 
       {/* Quick Download Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-4 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-blue-100">Equipment Report</p>
-              <p className="text-3xl font-bold mt-1">
+        <div className="min-w-0 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 p-3 text-white">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-xs font-medium leading-tight text-blue-100">Equipment Report</p>
+              <p className="mt-1 break-all text-2xl font-bold leading-none tabular-nums">
                 {equipment.reduce((sum, item) => sum + item.quantity, 0)}
               </p>
-              <p className="text-blue-200 text-sm">Total Units</p>
+              <p className="mt-1 break-words text-[11px] leading-tight text-blue-200">Total Units</p>
             </div>
-            <div className="text-5xl opacity-50">🔧</div>
+            <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">🔧</div>
           </div>
           <div className="mt-3">{renderExportActions(selectedAgencyCode, 'equipment', true, true, true)}</div>
         </div>
 
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-4 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-green-100">Vehicle Report</p>
-              <p className="text-3xl font-bold mt-1">{vehicles.reduce((sum, item) => sum + (item.quantity || 1), 0)}</p>
-              <p className="text-green-200 text-sm">Total Units</p>
+        <div className="min-w-0 rounded-xl bg-gradient-to-br from-green-500 to-green-600 p-3 text-white">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-xs font-medium leading-tight text-green-100">Vehicle Report</p>
+              <p className="mt-1 break-all text-2xl font-bold leading-none tabular-nums">{vehicles.reduce((sum, item) => sum + (item.quantity || 1), 0)}</p>
+              <p className="mt-1 break-words text-[11px] leading-tight text-green-200">Total Units</p>
             </div>
-            <div className="text-5xl opacity-50">🚗</div>
+            <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">🚗</div>
           </div>
           <div className="mt-3">{renderExportActions(selectedAgencyCode, 'vehicles', true, true, true)}</div>
         </div>
 
-        <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl p-4 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-orange-100">Personnel Report</p>
-              <p className="text-3xl font-bold mt-1">{personnel.length}</p>
-              <p className="text-orange-200 text-sm">Total Personnel</p>
+        <div className="min-w-0 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 p-3 text-white">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-xs font-medium leading-tight text-orange-100">Personnel Report</p>
+              <p className="mt-1 break-all text-2xl font-bold leading-none tabular-nums">{personnel.length}</p>
+              <p className="mt-1 break-words text-[11px] leading-tight text-orange-200">Total Personnel</p>
             </div>
-            <div className="text-5xl opacity-50">👥</div>
+            <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">👥</div>
           </div>
           <div className="mt-3">{renderExportActions(selectedAgencyCode, 'personnel', true, true, true)}</div>
         </div>
 
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-4 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-purple-100">ACDV Report</p>
-              <p className="text-3xl font-bold mt-1">{acdvData.length}</p>
-              <p className="text-purple-200 text-sm">Total Organizations</p>
+        <div className="min-w-0 rounded-xl bg-gradient-to-br from-purple-500 to-purple-600 p-3 text-white">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-xs font-medium leading-tight text-purple-100">ACDV Report</p>
+              <p className="mt-1 break-all text-2xl font-bold leading-none tabular-nums">{acdvData.length}</p>
+              <p className="mt-1 break-words text-[11px] leading-tight text-purple-200">Total Organizations</p>
             </div>
-            <div className="text-5xl opacity-50">🤝</div>
+            <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">🤝</div>
           </div>
           <div className="mt-3">{renderExportActions(selectedAgencyCode, 'acdv', true, true, true)}</div>
         </div>
 
-        <div className="bg-gradient-to-br from-teal-500 to-teal-600 rounded-xl p-4 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-teal-100">HADR Team</p>
-              <p className="text-3xl font-bold mt-1">{hadrTeamMemberCount}</p>
-              <p className="text-teal-200 text-sm">Team Members</p>
+        <div className="min-w-0 rounded-xl bg-gradient-to-br from-teal-500 to-teal-600 p-3 text-white">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-xs font-medium leading-tight text-teal-100">HADR Team</p>
+              <p className="mt-1 break-all text-2xl font-bold leading-none tabular-nums">{hadrTeamMemberCount}</p>
+              <p className="mt-1 break-words text-[11px] leading-tight text-teal-200">Team Members</p>
             </div>
-            <div className="text-5xl opacity-50">🚨</div>
+            <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">🚨</div>
           </div>
           <div className="mt-3">{renderExportActions(selectedAgencyCode, 'hadr_team', true, true, true)}</div>
         </div>
 
-        <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl p-4 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-indigo-100">All Resources</p>
-              <p className="text-3xl font-bold mt-1">{totalResourceCount}</p>
-              <p className="text-indigo-200 text-sm">Total Resources</p>
+        <div className="min-w-0 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 p-3 text-white">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-xs font-medium leading-tight text-indigo-100">All Resources</p>
+              <p className="mt-1 break-all text-2xl font-bold leading-none tabular-nums">{totalResourceCount}</p>
+              <p className="mt-1 break-words text-[11px] leading-tight text-indigo-200">Total Resources</p>
             </div>
-            <div className="text-5xl opacity-50">📦</div>
+            <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">📦</div>
           </div>
           <div className="mt-3">{renderExportActions(selectedAgencyCode, 'all', true, true, true)}</div>
         </div>
