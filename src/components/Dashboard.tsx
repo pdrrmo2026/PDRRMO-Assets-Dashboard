@@ -29,11 +29,6 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
 
   // Synthesize complete historical activity logs (including both created & updated logs)
   const allLogs: ActivityLog[] = (() => {
-    if (activityLogs && activityLogs.length > 0) {
-      return [...activityLogs].sort((a, b) =>
-        (b.timestamp ?? new Date(b.date).getTime()) - (a.timestamp ?? new Date(a.date).getTime()));
-    }
-
     // Baseline historical logs from all records
     const fallbackLogs: ActivityLog[] = [
       ...equipment.map((e, idx) => ({ id: `eq-${idx}`, type: 'equipment' as const, action: 'Added' as const, name: e.name.trim(), agency: e.agency, date: e.dateAdded })),
@@ -41,16 +36,22 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
       ...personnel.map((p, idx) => ({ id: `pe-${idx}`, type: 'personnel' as const, action: 'Added' as const, name: p.name.trim(), agency: p.agency, date: p.dateAdded })),
     ];
 
+    const activityKey = (log: ActivityLog) =>
+      `${log.type}_${log.name.trim().toLowerCase()}_${log.agency ?? ''}_${log.date}`;
+    const existingAddedLogs = new Set(
+      activityLogs.filter(log => log.action === 'Added').map(activityKey),
+    );
     const seen = new Set<string>();
-    const cleanList: ActivityLog[] = [];
+    const historicalLogs: ActivityLog[] = [];
     for (const item of fallbackLogs) {
-      const key = `${item.type}_${item.name.toLowerCase()}_${item.date}`;
-      if (!seen.has(key)) {
+      const key = activityKey(item);
+      if (!seen.has(key) && !existingAddedLogs.has(key)) {
         seen.add(key);
-        cleanList.push(item);
+        historicalLogs.push(item);
       }
     }
-    return cleanList.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return [...activityLogs, ...historicalLogs].sort((a, b) =>
+      (b.timestamp ?? new Date(b.date).getTime()) - (a.timestamp ?? new Date(a.date).getTime()));
   })();
 
   // Top 7 most recent logs for widget
