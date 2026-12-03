@@ -14,6 +14,8 @@ function loadHtml2pdf() {
   return html2pdfImport;
 }
 
+type DownloadReportType = 'all' | 'equipment' | 'vehicles' | 'personnel' | 'acdv' | 'hadr_team';
+
 interface AgencyDownloadsProps {
   equipment: Equipment[];
   vehicles: Vehicle[];
@@ -42,7 +44,6 @@ export default function AgencyDownloads({
   const isLguUser = !isAdmin && !isViewer;
   const defaultAgencyCode = isLguUser ? currentUserLguCode : 'all';
   const [selectedAgency, setSelectedAgency] = useState<string>(defaultAgencyCode);
-  const [downloadType, setDownloadType] = useState<'all' | 'equipment' | 'vehicles' | 'personnel' | 'acdv' | 'hadr_team'>('all');
   const [selectedData, setSelectedData] = useState<{
     agencyCode: LGUCode;
     equipment: Equipment[];
@@ -135,8 +136,14 @@ export default function AgencyDownloads({
   };
 
   const agencyStats = getAgencyStats().filter(agency => selectedAgencyCode === 'all' || agency.code === selectedAgencyCode);
+  const totalResourceCount =
+    equipment.reduce((sum, item) => sum + item.quantity, 0) +
+    vehicles.reduce((sum, item) => sum + (item.quantity || 1), 0) +
+    personnel.length +
+    acdvData.length;
+  const hadrTeamMemberCount = personnel.filter(person => (person.hadrTeam || []).length > 0).length;
 
-  const getReportRows = (agencyCode: string, reportType = downloadType) => {
+  const getReportRows = (agencyCode: string, reportType: DownloadReportType) => {
     const rows: string[][] = [];
 
     if (reportType === 'all' || reportType === 'equipment') {
@@ -238,7 +245,7 @@ export default function AgencyDownloads({
     return `DRRM_Resources_${agencyName.replace(/[^a-zA-Z0-9]/g, '_')}_${timestamp}.${extension}`;
   };
 
-  const generateCSV = (agencyCode: string, reportType = downloadType) => {
+  const generateCSV = (agencyCode: string, reportType: DownloadReportType) => {
     setExportError('');
     const csvContent = getReportRows(agencyCode, reportType)
       .map(row => row.map(cell => `"${cell.replace(/"/g, '""')}"`).join(','))
@@ -251,7 +258,7 @@ export default function AgencyDownloads({
     URL.revokeObjectURL(link.href);
   };
 
-  const generateExcel = async (agencyCode: string, reportType = downloadType) => {
+  const generateExcel = async (agencyCode: string, reportType: DownloadReportType) => {
     setExportError('');
     try {
       const ExcelJS = await import('exceljs');
@@ -270,7 +277,7 @@ export default function AgencyDownloads({
     }
   };
 
-  const generatePDF = (agencyCode: string, output: 'download' | 'print-preview', reportType = downloadType) => {
+  const generatePDF = (agencyCode: string, output: 'download' | 'print-preview', reportType: DownloadReportType) => {
     setExportError('');
     const agencyName = RIZAL_LGUS.find(l => l.code === agencyCode)?.name || 'All Agencies';
     const timestamp = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -675,7 +682,7 @@ export default function AgencyDownloads({
       });
   };
 
-  const renderExportActions = (agencyCode: string, reportType = downloadType, compact = false, includePrint = false) => {
+  const renderExportActions = (agencyCode: string, reportType: DownloadReportType, compact = false, includePrint = false) => {
     const canDownloadFiles = !isLguUser || agencyCode === currentUserLguCode;
     const actionButtonClass = `inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded border border-black bg-white text-black hover:bg-gray-100`;
     return (
@@ -725,7 +732,7 @@ export default function AgencyDownloads({
             Clear selected Agency/LGU
           </button>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Select Agency/LGU</label>
             <select
@@ -748,30 +755,88 @@ export default function AgencyDownloads({
               ))}
             </select>
           </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Data to Include</label>
-            <select
-              value={downloadType}
-              onChange={(e) => setDownloadType(e.target.value as typeof downloadType)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            >
-              <option value="all">All Resources</option>
-              <option value="equipment">Equipment Only</option>
-              <option value="vehicles">Vehicles Only</option>
-              <option value="personnel">Personnel Only</option>
-              <option value="hadr_team">HADR Team Report</option>
-              <option value="acdv">ACDV Only</option>
-            </select>
-          </div>
         </div>
 
         {selectionError && <p className="mt-4 text-sm text-red-700" role="alert">{selectionError}</p>}
         {exportError && <p className="mt-4 text-sm text-red-700" role="alert">{exportError}</p>}
         {isLoadingAgency && <p className="mt-4 text-sm text-blue-700" role="status">Loading {getMunicipalityName(selectedAgencyCode)} data...</p>}
 
-        <div className="mt-6">
-          {renderExportActions(selectedAgencyCode, downloadType, false, true)}
+      </div>
+
+      {/* Quick Download Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-blue-100">Equipment Report</p>
+              <p className="text-3xl font-bold mt-1">
+                {equipment.reduce((sum, item) => sum + item.quantity, 0)}
+              </p>
+              <p className="text-blue-200 text-sm">Total Units</p>
+            </div>
+            <div className="text-5xl opacity-50">🔧</div>
+          </div>
+          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'equipment', true, true)}</div>
+        </div>
+
+        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-green-100">Vehicle Report</p>
+              <p className="text-3xl font-bold mt-1">{vehicles.reduce((sum, item) => sum + (item.quantity || 1), 0)}</p>
+              <p className="text-green-200 text-sm">Total Units</p>
+            </div>
+            <div className="text-5xl opacity-50">🚗</div>
+          </div>
+          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'vehicles', true, true)}</div>
+        </div>
+
+        <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl p-6 text-white">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-orange-100">Personnel Report</p>
+              <p className="text-3xl font-bold mt-1">{personnel.length}</p>
+              <p className="text-orange-200 text-sm">Total Personnel</p>
+            </div>
+            <div className="text-5xl opacity-50">👥</div>
+          </div>
+          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'personnel', true, true)}</div>
+        </div>
+
+        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-purple-100">ACDV Report</p>
+              <p className="text-3xl font-bold mt-1">{acdvData.length}</p>
+              <p className="text-purple-200 text-sm">Total Organizations</p>
+            </div>
+            <div className="text-5xl opacity-50">🤝</div>
+          </div>
+          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'acdv', true, true)}</div>
+        </div>
+
+        <div className="bg-gradient-to-br from-teal-500 to-teal-600 rounded-xl p-6 text-white">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-teal-100">HADR Team</p>
+              <p className="text-3xl font-bold mt-1">{hadrTeamMemberCount}</p>
+              <p className="text-teal-200 text-sm">Team Members</p>
+            </div>
+            <div className="text-5xl opacity-50">🚨</div>
+          </div>
+          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'hadr_team', true, true)}</div>
+        </div>
+
+        <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl p-6 text-white">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-indigo-100">All Resources</p>
+              <p className="text-3xl font-bold mt-1">{totalResourceCount}</p>
+              <p className="text-indigo-200 text-sm">Total Resources</p>
+            </div>
+            <div className="text-5xl opacity-50">📦</div>
+          </div>
+          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'all', true, true)}</div>
         </div>
       </div>
 
@@ -861,58 +926,6 @@ export default function AgencyDownloads({
         </div>
       </div>
 
-      {/* Quick Download Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-blue-100">Equipment Report</p>
-              <p className="text-3xl font-bold mt-1">
-                {equipment.reduce((sum, e) => sum + e.quantity, 0)}
-              </p>
-              <p className="text-blue-200 text-sm">Total Units</p>
-            </div>
-            <div className="text-5xl opacity-50">🔧</div>
-          </div>
-          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'equipment', true)}</div>
-        </div>
-
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-green-100">Vehicle Report</p>
-              <p className="text-3xl font-bold mt-1">{vehicles.reduce((sum, v) => sum + (v.quantity || 1), 0)}</p>
-              <p className="text-green-200 text-sm">Total Units</p>
-            </div>
-            <div className="text-5xl opacity-50">🚗</div>
-          </div>
-          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'vehicles', true)}</div>
-        </div>
-
-        <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl p-6 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-orange-100">Personnel Report</p>
-              <p className="text-3xl font-bold mt-1">{personnel.length}</p>
-              <p className="text-orange-200 text-sm">Total Personnel</p>
-            </div>
-            <div className="text-5xl opacity-50">👥</div>
-          </div>
-          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'personnel', true)}</div>
-        </div>
-
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-purple-100">ACDV Report</p>
-              <p className="text-3xl font-bold mt-1">{acdvData.length}</p>
-              <p className="text-purple-200 text-sm">Total Organizations</p>
-            </div>
-            <div className="text-5xl opacity-50">🤝</div>
-          </div>
-          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'acdv', true)}</div>
-        </div>
-      </div>
     </div>
   );
 }
