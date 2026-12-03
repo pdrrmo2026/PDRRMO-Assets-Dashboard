@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Personnel, RIZAL_LGUS, LGUCode, HADR_TEAMS } from '../types';
+import { Personnel, RIZAL_LGUS, LGUCode, HADR_TEAMS, PERSONNEL_TRAININGS } from '../types';
 
 interface PersonnelFormProps {
   onSubmit: (data: Omit<Personnel, 'id' | 'dateAdded'>) => void;
@@ -27,57 +27,6 @@ const positions = [
   'Other',
 ];
 
-const availableTrainings = [
-  'Basic Life Support',
-  'First Aid',
-  'Swift Water Rescue',
-  'High Angle Rescue',
-  'Incident Command System',
-  'Search and Rescue',
-  'Defensive Driving',
-  'Radio Communication',
-  'Crisis Communication',
-  'Trauma Care',
-  'Fire Suppression',
-  'Hazmat Response',
-  'Earthquake Response',
-  'Flood Response',
-  'Incident Management Teams (IMT)',
-  'RDANA',
-  'EOC',
-  'Water / Flood Search and Rescue Teams',
-  'Mountain / Wilderness SRR',
-  'Generalist SRR',
-  'Network and Infrastructure',
-  'IT / Data Management',
-  'Procurement / Supply Management',
-  'Transport / Fleet Management',
-  'DRRM-H',
-  'Medical Emergency Response',
-  'Epidemiology',
-  'MHPSS',
-  'WASH Team',
-  'Police / Security',
-  'Traffic Management Control',
-  'Public Order and Safety',
-  'MDM',
-  'Recovery and Retrieval',
-  'Forensic / Identification',
-  'Psychosocial Support',
-  'Debris Removal / Clearance',
-  'Civil Engineering / Repair',
-  'Heavy Equipment / Machinery',
-  'Camp Management Committee (CMC)',
-  'Camp Management Team (CMT)',
-  'IDP Protection',
-  'Information and Monitoring',
-  'Women Friendly Spaces',
-  'Child Friendly Spaces',
-  'Humanitarian Supply Chain Management',
-];
-
-
-
 export default function PersonnelForm({ onSubmit, currentUserLguCode, isAdmin }: PersonnelFormProps) {
   const [formData, setFormData] = useState({
     name: '',
@@ -91,7 +40,6 @@ export default function PersonnelForm({ onSubmit, currentUserLguCode, isAdmin }:
 
   const [submitted, setSubmitted] = useState(false);
   const [customTraining, setCustomTraining] = useState('');
-  const [isHadrDropdownOpen, setIsHadrDropdownOpen] = useState(false);
 
   const handleAgencyChange = (agencyCode: string) => {
     setFormData({
@@ -241,64 +189,6 @@ export default function PersonnelForm({ onSubmit, currentUserLguCode, isAdmin }:
             </select>
           </div>
 
-          <div className="relative">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              HADR Team
-            </label>
-            <button
-              type="button"
-              onClick={() => setIsHadrDropdownOpen(!isHadrDropdownOpen)}
-              className="w-full px-4 py-2 text-left bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 flex justify-between items-center"
-            >
-              <span className="truncate">
-                {formData.hadrTeam.length > 0 
-                  ? `${formData.hadrTeam.length} selected` 
-                  : 'Select HADR Teams...'}
-              </span>
-              <span className="text-gray-500 text-xs">▼</span>
-            </button>
-
-            {isHadrDropdownOpen && (
-              <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                {HADR_TEAMS.map((team) => (
-                  <label
-                    key={team}
-                    className="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={formData.hadrTeam.includes(team)}
-                      onChange={() => {
-                        setFormData({
-                          ...formData,
-                          hadrTeam: formData.hadrTeam.includes(team)
-                            ? formData.hadrTeam.filter((t) => t !== team)
-                            : [...formData.hadrTeam, team],
-                        });
-                      }}
-                      className="mr-3 rounded text-blue-600 focus:ring-blue-500"
-                    />
-                    <span className="text-sm text-gray-700">{team}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-            
-            {formData.hadrTeam.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1">
-                {formData.hadrTeam.map((team) => (
-                  <span key={team} className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-700">
-                    {team}
-                    <button
-                      type="button"
-                      onClick={() => setFormData({...formData, hadrTeam: formData.hadrTeam.filter(t => t !== team)})}
-                      className="hover:text-blue-900 font-bold"
-                    >&times;</button>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
 
         {/* Training Section */}
@@ -307,7 +197,7 @@ export default function PersonnelForm({ onSubmit, currentUserLguCode, isAdmin }:
             Training & Certifications
           </label>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 mb-3">
-            {availableTrainings.map((training) => (
+            {PERSONNEL_TRAININGS.map((training) => (
               <label
                 key={training}
                 className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer transition-colors ${
@@ -364,6 +254,40 @@ export default function PersonnelForm({ onSubmit, currentUserLguCode, isAdmin }:
               </div>
             </div>
           )}
+        </div>
+
+        <div className="border-t pt-4">
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            HADR Training / Response Categories
+          </label>
+          <p className="text-sm text-gray-500 mb-3">
+            Check boxes below if you have training or related experience regarding Humanitarian Assistance and Disaster Response (HADR).
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {HADR_TEAMS.map((category) => (
+              <label
+                key={category}
+                className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer transition-colors ${
+                  formData.hadrTeam.includes(category)
+                    ? 'bg-blue-50 border-blue-300 text-blue-700'
+                    : 'bg-white border-gray-200 hover:bg-gray-50'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={formData.hadrTeam.includes(category)}
+                  onChange={() => setFormData({
+                    ...formData,
+                    hadrTeam: formData.hadrTeam.includes(category)
+                      ? formData.hadrTeam.filter((item) => item !== category)
+                      : [...formData.hadrTeam, category],
+                  })}
+                  className="rounded text-blue-600"
+                />
+                <span className="text-sm">{category}</span>
+              </label>
+            ))}
+          </div>
         </div>
 
         <div className="flex justify-end gap-3 pt-4 border-t">

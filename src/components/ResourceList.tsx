@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Equipment, Vehicle, Personnel, RIZAL_LGUS, LGUCode, HADR_TEAMS, getPersonnelTrainingLabels } from '../types';
+import { Equipment, Vehicle, Personnel, RIZAL_LGUS, LGUCode, HADR_TEAMS, PERSONNEL_TRAININGS, getPersonnelTrainingLabels } from '../types';
 
 const equipmentTypes = [
   'Water Rescue', 'Safety Equipment', 'Power Equipment', 'Rescue Equipment',
@@ -19,26 +19,6 @@ const positions = [
   'Volunteer', 'Other',
 ];
 
-const availableTrainings = [
-  'Basic Life Support', 'First Aid', 'Swift Water Rescue', 'High Angle Rescue',
-  'Incident Command System', 'Search and Rescue', 'Defensive Driving', 'Radio Communication',
-  'Crisis Communication', 'Trauma Care', 'Fire Suppression', 'Hazmat Response',
-  'Earthquake Response', 'Flood Response',
-  'Incident Management Teams (IMT)', 'RDANA', 'EOC',
-  'Water / Flood Search and Rescue Teams', 'Mountain / Wilderness SRR', 'Generalist SRR',
-  'Network and Infrastructure', 'IT / Data Management', 'Procurement / Supply Management',
-  'Transport / Fleet Management', 'DRRM-H', 'Medical Emergency Response',
-  'Epidemiology', 'MHPSS', 'WASH Team', 'Police / Security',
-  'Traffic Management Control', 'Public Order and Safety', 'MDM',
-  'Recovery and Retrieval', 'Forensic / Identification', 'Psychosocial Support',
-  'Debris Removal / Clearance', 'Civil Engineering / Repair', 'Heavy Equipment / Machinery',
-  'Camp Management Committee (CMC)', 'Camp Management Team (CMT)', 'IDP Protection',
-  'Information and Monitoring', 'Women Friendly Spaces', 'Child Friendly Spaces',
-  'Humanitarian Supply Chain Management',
-];
-
-
-
 const conditions = ['Good', 'Fair', 'Poor', 'Needs Repair', 'Under Repair'];
 const statuses = ['Active', 'On Leave', 'Deployed'];interface ResourceListProps {
   type: 'equipment' | 'vehicles' | 'personnel';
@@ -55,7 +35,6 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
   const [filterAgency, setFilterAgency] = useState<string>((isAdmin || isViewer) ? 'all' : currentUserLguCode);
   const [filterCondition, setFilterCondition] = useState<string>('all');
   const [filterResourceType, setFilterResourceType] = useState<string>('all');
-  const [filterHadrTeam, setFilterHadrTeam] = useState<string>('all');
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [editFormData, setEditFormData] = useState<any>({});
@@ -87,10 +66,7 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
     const matchesResourceType = filterResourceType === 'all' ||
       (type === 'equipment' && (item as Equipment).type === filterResourceType) ||
       (type === 'vehicles' && (item as Vehicle).type === filterResourceType);
-    const matchesHadrTeam = filterHadrTeam === 'all' ||
-      (type === 'personnel' && (item as Personnel).hadrTeam?.includes(filterHadrTeam));
-
-    return matchesSearch && matchesAgency && matchesCondition && matchesResourceType && matchesHadrTeam;
+    return matchesSearch && matchesAgency && matchesCondition && matchesResourceType;
   });
 
   const getConditionColor = (condition: string) => {
@@ -120,7 +96,17 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
 
   const handleRowClick = (item: any) => {
     setSelectedItem(item);
-    setEditFormData({ ...item });
+    const formData = { ...item };
+    if (type === 'personnel') {
+      const legacyHadrCategories = (item.trainings || []).filter((training: string) =>
+        HADR_TEAMS.some(category => category === training)
+      );
+      formData.trainings = (item.trainings || []).filter((training: string) =>
+        !HADR_TEAMS.some(category => category === training)
+      );
+      formData.hadrTeam = Array.from(new Set([...(item.hadrTeam || []), ...legacyHadrCategories]));
+    }
+    setEditFormData(formData);
     setIsEditing(false);
     setCustomTraining('');
   };
@@ -173,6 +159,16 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
       });
       setCustomTraining('');
     }
+  };
+
+  const toggleHadrCategory = (category: string) => {
+    const currentCategories = editFormData.hadrTeam || [];
+    setEditFormData({
+      ...editFormData,
+      hadrTeam: currentCategories.includes(category)
+        ? currentCategories.filter((item: string) => item !== category)
+        : [...currentCategories, category],
+    });
   };
 
   const titleMap = {
@@ -471,60 +467,13 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
             {statuses.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">HADR Team <span className="text-red-500">*</span></label>
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                const el = document.getElementById('hadr-dropdown-edit');
-                if (el) el.classList.toggle('hidden');
-              }}
-              className="w-full px-4 py-2 text-left bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 flex justify-between items-center"
-            >
-              <span className="truncate">
-                {editFormData.hadrTeam?.length > 0 
-                  ? `${editFormData.hadrTeam.length} selected` 
-                  : 'Select HADR Teams...'}
-              </span>
-              <span className="text-gray-500 text-xs">▼</span>
-            </button>
-            <div id="hadr-dropdown-edit" className="hidden absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-              {HADR_TEAMS.map(team => (
-                <label key={team} className="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={editFormData.hadrTeam?.includes(team) || false}
-                    onChange={() => {
-                      const current = editFormData.hadrTeam || [];
-                      const next = current.includes(team) ? current.filter((t: string) => t !== team) : [...current, team];
-                      setEditFormData({ ...editFormData, hadrTeam: next });
-                    }}
-                    className="mr-3 rounded text-orange-600 focus:ring-orange-500"
-                  />
-                  <span className="text-sm text-gray-700">{team}</span>
-                </label>
-              ))}
-            </div>
-            {editFormData.hadrTeam?.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1">
-                {editFormData.hadrTeam.map((team: string) => (
-                  <span key={team} className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-orange-100 text-orange-700">
-                    {team}
-                    <button type="button" onClick={() => setEditFormData({...editFormData, hadrTeam: editFormData.hadrTeam.filter((t: string) => t !== team)})} className="hover:text-orange-900 font-bold">&times;</button>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
       </div>
 
       {/* Training & Certifications */}
       <div className="border-t pt-4 mt-4">
         <label className="block text-sm font-medium text-gray-700 mb-3">Training & Certifications</label>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
-          {availableTrainings.map((training) => (
+          {PERSONNEL_TRAININGS.map((training) => (
             <label
               key={training}
               className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer transition-colors ${
@@ -581,6 +530,34 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
             </div>
           </div>
         )}
+      </div>
+      <div className="border-t pt-4 mt-4">
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          HADR Training / Response Categories
+        </label>
+        <p className="text-sm text-gray-500 mb-3">
+          Check boxes below if you have training or related experience regarding Humanitarian Assistance and Disaster Response (HADR).
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+          {HADR_TEAMS.map(category => (
+            <label
+              key={category}
+              className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer transition-colors ${
+                editFormData.hadrTeam?.includes(category)
+                  ? 'bg-orange-50 border-orange-300 text-orange-700'
+                  : 'bg-white border-gray-200 hover:bg-gray-50'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={editFormData.hadrTeam?.includes(category) || false}
+                onChange={() => toggleHadrCategory(category)}
+                className="rounded text-orange-600"
+              />
+              <span className="text-sm">{category}</span>
+            </label>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -678,7 +655,7 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
                     <div className="bg-gray-50 rounded-lg p-4"><p className="text-gray-500 text-sm">Status</p><span className={`inline-block px-3 py-1 rounded-full text-sm mt-1 ${getConditionColor(selectedItem.status)}`}>{selectedItem.status}</span></div>
                     <div className="bg-gray-50 rounded-lg p-4"><p className="text-gray-500 text-sm">LGU / Agency</p><span className={`inline-block px-3 py-1 rounded-full text-sm mt-1 ${getAgencyColor(selectedItem.agency)}`}>{getAgencyShortName(selectedItem.agency)}</span></div>
                     <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-gray-50 rounded-lg p-4"><p className="text-gray-500 text-sm">HADR Teams</p><p className="font-semibold">{(selectedItem.hadrTeam || []).join(', ') || 'None'}</p></div>
+                      <div className="bg-gray-50 rounded-lg p-4"><p className="text-gray-500 text-sm">HADR Training / Response Categories</p><p className="font-semibold">{(selectedItem.hadrTeam || []).join(', ') || 'None'}</p></div>
                       <div className="bg-gray-50 rounded-lg p-4"><p className="text-gray-500 text-sm">Date Added</p><p className="font-semibold">{selectedItem.dateAdded}</p></div>
                     </div>
                     {selectedItem.trainings?.length > 0 && (
@@ -743,7 +720,7 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
 
       {/* Filters */}
       <div className="bg-white rounded-xl shadow-sm p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <div className={`grid grid-cols-1 ${type === 'personnel' ? 'md:grid-cols-4' : 'md:grid-cols-5'} gap-4`}>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Search</label>
             <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search..." className="w-full px-4 py-2 border border-gray-300 rounded-lg" />
@@ -760,15 +737,7 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
               {RIZAL_LGUS.map(lgu => <option key={lgu.code} value={lgu.code}>{lgu.name}</option>)}
             </select>
           </div>
-          {type === 'personnel' ? (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">HADR Team</label>
-              <select value={filterHadrTeam} onChange={(e) => setFilterHadrTeam(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg">
-                <option value="all">All HADR Teams</option>
-                {HADR_TEAMS.map(team => <option key={team} value={team}>{team}</option>)}
-              </select>
-            </div>
-          ) : (
+          {type !== 'personnel' && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">{type === 'equipment' ? 'Equipment Type' : 'Vehicle Type'}</label>
               <select value={filterResourceType} onChange={(e) => setFilterResourceType(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg">
@@ -785,7 +754,7 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
             </select>
           </div>
           <div className="flex items-end">
-            <button onClick={() => { setSearchTerm(''); setFilterAgency((isAdmin || isViewer) ? 'all' : currentUserLguCode); setFilterCondition('all'); setFilterResourceType('all'); setFilterHadrTeam('all'); }} className="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-lg">Clear Filters</button>
+            <button onClick={() => { setSearchTerm(''); setFilterAgency((isAdmin || isViewer) ? 'all' : currentUserLguCode); setFilterCondition('all'); setFilterResourceType('all'); }} className="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-lg">Clear Filters</button>
           </div>
         </div>
       </div>

@@ -80,9 +80,12 @@ export interface Personnel {
 }
 
 export const getPersonnelTrainingLabels = (personnel: Pick<Personnel, 'trainings' | 'hadrTeam'>): string[] =>
-  Array.from(new Set(personnel.trainings.flatMap(training =>
-    training === 'HADR' && personnel.hadrTeam.length > 0 ? personnel.hadrTeam : [training]
-  )));
+  Array.from(new Set([
+    ...personnel.trainings.flatMap(training =>
+      training === 'HADR' && personnel.hadrTeam.length > 0 ? personnel.hadrTeam : [training]
+    ),
+    ...personnel.hadrTeam,
+  ]));
 
 export interface MapMarker {
   id: string;
@@ -168,4 +171,25 @@ export const HADR_TEAMS = [
   'Women Friendly Spaces',
   'Child Friendly Spaces',
   'Humanitarian Supply Chain Management',
+];
+
+export const PERSONNEL_TRAININGS = [
+  'Basic Life Support',
+  'First Aid/Standard First Aid',
+  'Swift Water Rescue',
+  'High Angle Rescue',
+  'ICS Executive Course',
+  'Basic ICS',
+  'IP-ICS / Level 2',
+  'ICS Position Course (Level 3)',
+  'All-Hazard Incident Management Course (AHIMT / Level 4)',
+  'ICS- Training for Instructors',
+  'Search and Rescue',
+  'Defensive Driving',
+  'Crisis Communication',
+  'Trauma Care',
+  'Fire Suppression',
+  'Hazmat Response',
+  'Earthquake Response',
+  'Flood Response',
 ];
