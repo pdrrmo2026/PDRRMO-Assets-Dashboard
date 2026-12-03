@@ -11,10 +11,10 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
-const getMenuItems = (isViewer: boolean) => {
+const getMenuItems = (isAdmin: boolean, isViewer: boolean) => {
   const baseItems = [
     { id: 'dashboard' as TabType, label: 'Dashboard', icon: '📊' },
-    { id: 'gis-map' as TabType, label: 'GIS Map', icon: '🗺️' },
+    ...(isAdmin ? [{ id: 'gis-map' as TabType, label: 'GIS Map', icon: '🗺️' }] : []),
     { id: 'agency-downloads' as TabType, label: 'Downloads', icon: '📥' },
     { divider: true },
   ];
@@ -38,7 +38,7 @@ const getMenuItems = (isViewer: boolean) => {
 };
 
 export default function Sidebar({ activeTab, setActiveTab, currentUser, isAdmin, isViewer, onLogout, isOpen, onClose }: SidebarProps) {
-  const currentMenuItems = getMenuItems(!!isViewer);
+  const currentMenuItems = getMenuItems(!!isAdmin, !!isViewer);
 
   const activeStyle: React.CSSProperties = {
     backgroundColor: '#f97316',

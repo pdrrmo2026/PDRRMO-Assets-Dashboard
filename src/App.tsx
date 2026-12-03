@@ -426,7 +426,7 @@ export default function App() {
 
     switch (activeTab) {
       case 'dashboard':
-        return <Dashboard equipment={equipment} vehicles={vehicles} personnel={personnel} activityLogs={activityLogs} />;
+        return <Dashboard equipment={equipment} vehicles={vehicles} personnel={personnel} activityLogs={activityLogs} isAdmin={isAdmin} isViewer={isViewer} />;
       case 'equipment-form':
         return <EquipmentForm onSubmit={addEquipment} currentUserLguCode={currentUserLguCode} isAdmin={isAdmin} />;
       case 'vehicle-form':
@@ -440,7 +440,9 @@ export default function App() {
       case 'personnel-list':
         return <ResourceList type="personnel" data={personnel} onUpdate={updatePersonnel} onDelete={deletePersonnelItem} currentUserLguCode={currentUserLguCode} isAdmin={isAdmin} isViewer={isViewer} />;
       case 'gis-map':
-        return <GISMap equipment={equipment} vehicles={vehicles} personnel={personnel} acdvData={acdvData} />;
+        return isAdmin
+          ? <GISMap equipment={equipment} vehicles={vehicles} personnel={personnel} acdvData={acdvData} />
+          : <Dashboard equipment={equipment} vehicles={vehicles} personnel={personnel} activityLogs={activityLogs} isAdmin={isAdmin} isViewer={isViewer} />;
       case 'agency-downloads':
         return <AgencyDownloads equipment={equipment} vehicles={vehicles} personnel={personnel} acdvData={acdvData} currentUserLguCode={currentUserLguCode} isAdmin={isAdmin} isViewer={isViewer} />;
       case 'acdv-form':
@@ -448,7 +450,7 @@ export default function App() {
       case 'acdv-list':
         return <ACDVList acdvData={acdvData} onUpdate={updateACDV} onDelete={deleteACDVItem} currentUserLguCode={currentUserLguCode} isAdmin={isAdmin} isViewer={isViewer} />;
       default:
-        return <Dashboard equipment={equipment} vehicles={vehicles} personnel={personnel} />;
+        return <Dashboard equipment={equipment} vehicles={vehicles} personnel={personnel} isAdmin={isAdmin} isViewer={isViewer} />;
     }
   };
 
