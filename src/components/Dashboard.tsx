@@ -20,16 +20,6 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
   const activePersonnel = personnel.filter(p => p.status === 'Active').length;
   const goodConditionVehicles = vehicles.filter(v => v.condition === 'Good').reduce((sum, v) => sum + (v.quantity || 1), 0);
 
-  // Group by LGU
-  const pdrEquipment = equipment.filter(e => e.agency === 'PDRRMO').reduce((sum, e) => sum + e.quantity, 0);
-  const pdrVehicles = vehicles.filter(v => v.agency === 'PDRRMO').reduce((sum, v) => sum + (v.quantity || 1), 0);
-  const pdrPersonnel = personnel.filter(p => p.agency === 'PDRRMO').length;
-  
-  // Municipal/City LGUs (all except PDRRMO)
-  const muniEquipment = equipment.filter(e => e.agency !== 'PDRRMO').reduce((sum, e) => sum + e.quantity, 0);
-  const muniVehicles = vehicles.filter(v => v.agency !== 'PDRRMO').reduce((sum, v) => sum + (v.quantity || 1), 0);
-  const muniPersonnel = personnel.filter(p => p.agency !== 'PDRRMO').length;
-
   const allTrainings = personnel.flatMap(getPersonnelTrainingLabels);
   const trainingCounts = allTrainings.reduce((acc, training) => {
     acc[training] = (acc[training] || 0) + 1;
@@ -98,7 +88,7 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
   })).filter(l => l.equipment > 0 || l.vehicles > 0 || l.personnel > 0);
 
   const lguDistributionCard = (
-    <div className={`min-w-0 rounded-xl bg-white shadow-sm ${isAdmin ? 'p-4 lg:col-span-2' : 'p-6'}`}>
+    <div className={`min-w-0 rounded-xl bg-white shadow-sm ${isAdmin || isViewer ? 'p-4 lg:col-span-2' : 'p-6'}`}>
       <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-800">
         <span>📍</span> LGU Resource Distribution
       </h2>
@@ -106,19 +96,19 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
         <table className="w-full">
           <thead className="bg-gray-50">
             <tr>
-              <th className={`${isAdmin ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-left font-semibold text-gray-700`}>LGU</th>
-              <th className={`${isAdmin ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-gray-700`}>Type</th>
-              <th className={`${isAdmin ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-blue-700`}>🔧 Equipment</th>
-              <th className={`${isAdmin ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-green-700`}>🚗 Vehicles</th>
-              <th className={`${isAdmin ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-orange-700`}>👥 Personnel</th>
-              <th className={`${isAdmin ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-gray-700`}>Total</th>
+              <th className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-left font-semibold text-gray-700`}>LGU</th>
+              <th className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-gray-700`}>Type</th>
+              <th className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-blue-700`}>🔧 Equipment</th>
+              <th className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-green-700`}>🚗 Vehicles</th>
+              <th className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-orange-700`}>👥 Personnel</th>
+              <th className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-gray-700`}>Total</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {lguStats.map((lgu, index) => (
               <tr key={index} className="hover:bg-gray-50">
-                <td className={`${isAdmin ? 'px-2 py-2 text-xs' : 'px-4 py-3'} font-medium text-gray-800`}>{lgu.name}</td>
-                <td className={`${isAdmin ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-center'}`}>
+                <td className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3'} font-medium text-gray-800`}>{lgu.name}</td>
+                <td className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-center'}`}>
                   <span className={`rounded-full px-2 py-1 text-xs ${
                     lgu.type === 'provincial' ? 'bg-purple-100 text-purple-700' :
                     lgu.type === 'city' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
@@ -126,10 +116,10 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
                     {lgu.type === 'provincial' ? 'Provincial' : lgu.type === 'city' ? 'City' : 'Municipality'}
                   </span>
                 </td>
-                <td className={`${isAdmin ? 'px-2 py-2 text-xs' : 'px-4 py-3'} text-center font-semibold text-blue-600`}>{lgu.equipment}</td>
-                <td className={`${isAdmin ? 'px-2 py-2 text-xs' : 'px-4 py-3'} text-center font-semibold text-green-600`}>{lgu.vehicles}</td>
-                <td className={`${isAdmin ? 'px-2 py-2 text-xs' : 'px-4 py-3'} text-center font-semibold text-orange-600`}>{lgu.personnel}</td>
-                <td className={`${isAdmin ? 'px-2 py-2 text-xs' : 'px-4 py-3'} text-center font-bold text-gray-800`}>
+                <td className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3'} text-center font-semibold text-blue-600`}>{lgu.equipment}</td>
+                <td className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3'} text-center font-semibold text-green-600`}>{lgu.vehicles}</td>
+                <td className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3'} text-center font-semibold text-orange-600`}>{lgu.personnel}</td>
+                <td className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3'} text-center font-bold text-gray-800`}>
                   {lgu.equipment + lgu.vehicles + lgu.personnel}
                 </td>
               </tr>
@@ -245,60 +235,10 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
         </div>
       </div>
 
-      {isLguUser && conditionOverviewCard}
+      {conditionOverviewCard}
 
-      <div className={`grid grid-cols-1 gap-6 items-start ${isAdmin ? 'lg:grid-cols-4' : isViewer ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
-        {isViewer && (
-        <div className="bg-white rounded-xl shadow-sm p-6">
-          <h2 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
-            <span>🏛️</span> Agency Distribution
-          </h2>
-          <div className="space-y-4">
-            <div>
-              <div className="flex justify-between text-sm mb-1">
-                <span className="font-medium text-gray-700">PDRRMO (Provincial)</span>
-                <span className="text-gray-500">{pdrEquipment + pdrVehicles + pdrPersonnel} resources</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 text-xs">
-                <div className="bg-blue-50 rounded p-2 text-center">
-                  <p className="font-semibold text-blue-600">{pdrEquipment}</p>
-                  <p className="text-gray-500">Equipment</p>
-                </div>
-                <div className="bg-green-50 rounded p-2 text-center">
-                  <p className="font-semibold text-green-600">{pdrVehicles}</p>
-                  <p className="text-gray-500">Vehicles</p>
-                </div>
-                <div className="bg-orange-50 rounded p-2 text-center">
-                  <p className="font-semibold text-orange-600">{pdrPersonnel}</p>
-                  <p className="text-gray-500">Personnel</p>
-                </div>
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between text-sm mb-1">
-                <span className="font-medium text-gray-700">Municipal/City LGUs</span>
-                <span className="text-gray-500">{muniEquipment + muniVehicles + muniPersonnel} resources</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 text-xs">
-                <div className="bg-blue-50 rounded p-2 text-center">
-                  <p className="font-semibold text-blue-600">{muniEquipment}</p>
-                  <p className="text-gray-500">Equipment</p>
-                </div>
-                <div className="bg-green-50 rounded p-2 text-center">
-                  <p className="font-semibold text-green-600">{muniVehicles}</p>
-                  <p className="text-gray-500">Vehicles</p>
-                </div>
-                <div className="bg-orange-50 rounded p-2 text-center">
-                  <p className="font-semibold text-orange-600">{muniPersonnel}</p>
-                  <p className="text-gray-500">Personnel</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        )}
-
-        {isAdmin && lguDistributionCard}
+      <div className={`grid grid-cols-1 gap-6 items-start ${isAdmin || isViewer ? 'lg:grid-cols-4' : 'lg:grid-cols-2'}`}>
+        {(isAdmin || isViewer) && lguDistributionCard}
 
         {/* Top Trainings */}
         <div className={`min-w-0 bg-white rounded-xl shadow-sm ${isAdmin ? 'p-4' : 'p-6'}`}>
@@ -390,8 +330,7 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
         </div>
       </div>
 
-      {!isAdmin && lguDistributionCard}
-      {!isLguUser && conditionOverviewCard}
+      {isLguUser && lguDistributionCard}
 
       {/* View All Logs Modal */}
       {showAllLogsModal && (
