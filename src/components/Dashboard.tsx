@@ -6,12 +6,9 @@ interface DashboardProps {
   vehicles: Vehicle[];
   personnel: Personnel[];
   activityLogs?: ActivityLog[];
-  isAdmin: boolean;
-  isViewer?: boolean;
 }
 
-export default function Dashboard({ equipment, vehicles, personnel, activityLogs = [], isAdmin, isViewer = false }: DashboardProps) {
-  const isLguUser = !isAdmin && !isViewer;
+export default function Dashboard({ equipment, vehicles, personnel, activityLogs = [] }: DashboardProps) {
   const [showAllLogsModal, setShowAllLogsModal] = useState(false);
   const [logSearchQuery, setLogSearchQuery] = useState('');
   const [logTypeFilter, setLogTypeFilter] = useState<'all' | 'equipment' | 'vehicle' | 'personnel'>('all');
@@ -88,7 +85,7 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
   })).filter(l => l.equipment > 0 || l.vehicles > 0 || l.personnel > 0);
 
   const lguDistributionCard = (
-    <div className={`min-w-0 rounded-xl bg-white shadow-sm ${isAdmin || isViewer ? 'p-4 lg:col-span-2' : 'p-6'}`}>
+    <div className="min-w-0 rounded-xl bg-white p-4 shadow-sm lg:col-span-2">
       <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-800">
         <span>📍</span> LGU Resource Distribution
       </h2>
@@ -96,19 +93,19 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
         <table className="w-full">
           <thead className="bg-gray-50">
             <tr>
-              <th className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-left font-semibold text-gray-700`}>LGU</th>
-              <th className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-gray-700`}>Type</th>
-              <th className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-blue-700`}>🔧 Equipment</th>
-              <th className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-green-700`}>🚗 Vehicles</th>
-              <th className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-orange-700`}>👥 Personnel</th>
-              <th className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-sm'} text-center font-semibold text-gray-700`}>Total</th>
+              <th className="px-2 py-2 text-left text-xs font-semibold text-gray-700">LGU</th>
+              <th className="px-2 py-2 text-center text-xs font-semibold text-gray-700">Type</th>
+              <th className="px-2 py-2 text-center text-xs font-semibold text-blue-700">🔧 Equipment</th>
+              <th className="px-2 py-2 text-center text-xs font-semibold text-green-700">🚗 Vehicles</th>
+              <th className="px-2 py-2 text-center text-xs font-semibold text-orange-700">👥 Personnel</th>
+              <th className="px-2 py-2 text-center text-xs font-semibold text-gray-700">Total</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {lguStats.map((lgu, index) => (
               <tr key={index} className="hover:bg-gray-50">
-                <td className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3'} font-medium text-gray-800`}>{lgu.name}</td>
-                <td className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3 text-center'}`}>
+                <td className="px-2 py-2 text-xs font-medium text-gray-800">{lgu.name}</td>
+                <td className="px-2 py-2 text-center text-xs">
                   <span className={`rounded-full px-2 py-1 text-xs ${
                     lgu.type === 'provincial' ? 'bg-purple-100 text-purple-700' :
                     lgu.type === 'city' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
@@ -116,10 +113,10 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
                     {lgu.type === 'provincial' ? 'Provincial' : lgu.type === 'city' ? 'City' : 'Municipality'}
                   </span>
                 </td>
-                <td className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3'} text-center font-semibold text-blue-600`}>{lgu.equipment}</td>
-                <td className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3'} text-center font-semibold text-green-600`}>{lgu.vehicles}</td>
-                <td className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3'} text-center font-semibold text-orange-600`}>{lgu.personnel}</td>
-                <td className={`${isAdmin || isViewer ? 'px-2 py-2 text-xs' : 'px-4 py-3'} text-center font-bold text-gray-800`}>
+                <td className="px-2 py-2 text-center text-xs font-semibold text-blue-600">{lgu.equipment}</td>
+                <td className="px-2 py-2 text-center text-xs font-semibold text-green-600">{lgu.vehicles}</td>
+                <td className="px-2 py-2 text-center text-xs font-semibold text-orange-600">{lgu.personnel}</td>
+                <td className="px-2 py-2 text-center text-xs font-bold text-gray-800">
                   {lgu.equipment + lgu.vehicles + lgu.personnel}
                 </td>
               </tr>
@@ -237,11 +234,11 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
 
       {conditionOverviewCard}
 
-      <div className={`grid grid-cols-1 gap-6 items-start ${isAdmin || isViewer ? 'lg:grid-cols-4' : 'lg:grid-cols-2'}`}>
-        {(isAdmin || isViewer) && lguDistributionCard}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-4">
+        {lguDistributionCard}
 
         {/* Top Trainings */}
-        <div className={`min-w-0 bg-white rounded-xl shadow-sm ${isAdmin ? 'p-4' : 'p-6'}`}>
+        <div className="min-w-0 rounded-xl bg-white p-4 shadow-sm">
           <h2 className="mb-4 flex min-w-0 items-center gap-2 break-words font-semibold leading-tight text-gray-800">
             <span>🎯</span> Top Training Programs
           </h2>
@@ -270,7 +267,7 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
         </div>
 
         {/* Recent Activity / Logs */}
-        <div className={`min-w-0 bg-white rounded-xl shadow-sm flex flex-col justify-between ${isAdmin ? 'p-4' : 'p-6'}`}>
+        <div className="min-w-0 rounded-xl bg-white p-4 shadow-sm flex flex-col justify-between">
           <div>
             <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
               <h2 className="flex min-w-0 flex-1 items-center gap-2 break-words text-base font-semibold leading-tight text-gray-800">
@@ -330,7 +327,6 @@ export default function Dashboard({ equipment, vehicles, personnel, activityLogs
         </div>
       </div>
 
-      {isLguUser && lguDistributionCard}
 
       {/* View All Logs Modal */}
       {showAllLogsModal && (
