@@ -174,20 +174,22 @@ async function login(username: string, password: string) {
   };
 }
 
-async function fetchResource(table: string, session: AppSession | null) {
+async function fetchResource(table: string, session: AppSession | null, agencyCode?: string) {
   let query = supabase.from(table).select('*').order('created_at', { ascending: false });
-  if (session?.role === 'lgu') query = query.eq('agency', session.agency);
+  const agencyFilter = agencyCode ?? (session?.role === 'lgu' ? session.agency : undefined);
+  if (agencyFilter) query = query.eq('agency', agencyFilter);
   const { data, error } = await query;
   if (error) throw error;
   return data ?? [];
 }
 
-async function fetchACDV(session: AppSession | null) {
+async function fetchACDV(session: AppSession | null, agencyCode?: string) {
   let query = supabase
     .from('acdv')
     .select('*, acdv_personnel (*)')
     .order('created_at', { ascending: false });
-  if (session?.role === 'lgu') query = query.eq('registered_lgu', session.agency);
+  const agencyFilter = agencyCode ?? (session?.role === 'lgu' ? session.agency : undefined);
+  if (agencyFilter) query = query.eq('registered_lgu', agencyFilter);
   const { data, error } = await query;
   if (error) throw error;
   return data ?? [];
@@ -202,8 +204,12 @@ async function handleResourceAction(action: string, body: Record<string, any>, s
   const [, operation, resource] = action.match(/^(fetch|insert|update|delete)-(equipment|vehicle|personnel|acdv)$/) ?? [];
   if (!resource || !operation) throw new Response('Unknown action', { status: 400 });
   if (operation === 'fetch') {
-    if (resource === 'acdv') return fetchACDV(session);
-    return fetchResource(resources[resource], session);
+    const agencyCode = body.agency === undefined || body.agency === 'all' ? undefined : body.agency;
+    if (agencyCode !== undefined && (typeof agencyCode !== 'string' || !agencies.has(agencyCode))) {
+      throw new Response('Invalid agency', { status: 400 });
+    }
+    if (resource === 'acdv') return fetchACDV(session, agencyCode);
+    return fetchResource(resources[resource], session, agencyCode);
   }
   if (!session) throw new Response('Login required', { status: 401 });
 

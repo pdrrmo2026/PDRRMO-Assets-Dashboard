@@ -159,8 +159,11 @@ function mapACDVPersonnelFromDB(row: any): ACDVPersonnel {
 // EQUIPMENT
 // ─────────────────────────────────────────────
 
-export async function fetchEquipment(): Promise<Equipment[]> {
-  const data = await invokeResourceApi<any[]>({ action: 'fetch-equipment' });
+export async function fetchEquipment(agencyCode?: LGUCode): Promise<Equipment[]> {
+  const data = await invokeResourceApi<any[]>({
+    action: 'fetch-equipment',
+    ...(agencyCode ? { agency: agencyCode } : {}),
+  });
   return data.map(mapEquipmentFromDB);
 }
 
@@ -189,8 +192,11 @@ export async function deleteEquipment(id: string): Promise<void> {
 // VEHICLES
 // ─────────────────────────────────────────────
 
-export async function fetchVehicles(): Promise<Vehicle[]> {
-  const data = await invokeResourceApi<any[]>({ action: 'fetch-vehicle' });
+export async function fetchVehicles(agencyCode?: LGUCode): Promise<Vehicle[]> {
+  const data = await invokeResourceApi<any[]>({
+    action: 'fetch-vehicle',
+    ...(agencyCode ? { agency: agencyCode } : {}),
+  });
   return data.map(mapVehicleFromDB);
 }
 
@@ -219,8 +225,11 @@ export async function deleteVehicle(id: string): Promise<void> {
 // PERSONNEL
 // ─────────────────────────────────────────────
 
-export async function fetchPersonnel(): Promise<Personnel[]> {
-  const data = await invokeResourceApi<any[]>({ action: 'fetch-personnel' });
+export async function fetchPersonnel(agencyCode?: LGUCode): Promise<Personnel[]> {
+  const data = await invokeResourceApi<any[]>({
+    action: 'fetch-personnel',
+    ...(agencyCode ? { agency: agencyCode } : {}),
+  });
   return data.map(mapPersonnelFromDB);
 }
 
@@ -249,12 +258,25 @@ export async function deletePersonnel(id: string): Promise<void> {
 // ACDV
 // ─────────────────────────────────────────────
 
-export async function fetchACDV(): Promise<ACDV[]> {
-  const data = await invokeResourceApi<any[]>({ action: 'fetch-acdv' });
+export async function fetchACDV(agencyCode?: LGUCode): Promise<ACDV[]> {
+  const data = await invokeResourceApi<any[]>({
+    action: 'fetch-acdv',
+    ...(agencyCode ? { agency: agencyCode } : {}),
+  });
   return data.map((row: any) => {
     const personnel = (row.acdv_personnel ?? []).map(mapACDVPersonnelFromDB);
     return mapACDVFromDB(row, personnel);
   });
+}
+
+export async function fetchDownloadsData(agencyCode: LGUCode) {
+  const [equipment, vehicles, personnel, acdvData] = await Promise.all([
+    fetchEquipment(agencyCode),
+    fetchVehicles(agencyCode),
+    fetchPersonnel(agencyCode),
+    fetchACDV(agencyCode),
+  ]);
+  return { equipment, vehicles, personnel, acdvData };
 }
 
 export async function insertACDV(item: Omit<ACDV, 'id' | 'dateAdded'>): Promise<ACDV> {

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Equipment, Vehicle, Personnel, ACDV, LGUCode, RIZAL_LGUS, HADR_TEAMS, getPersonnelTrainingLabels } from '../types';
+import { fetchDownloadsData } from '../lib/db';
 
 interface AgencyDownloadsProps {
   equipment: Equipment[];
@@ -11,11 +12,85 @@ interface AgencyDownloadsProps {
   isViewer?: boolean;
 }
 
-export default function AgencyDownloads({ equipment, vehicles, personnel, acdvData, currentUserLguCode, isAdmin, isViewer }: AgencyDownloadsProps) {
-  const [selectedAgency, setSelectedAgency] = useState<string>('all');
-  const [downloadType, setDownloadType] = useState<'all' | 'equipment' | 'vehicles' | 'personnel' | 'acdv' | 'hadr_team'>('all');
+export default function AgencyDownloads({
+  equipment: initialEquipment,
+  vehicles: initialVehicles,
+  personnel: initialPersonnel,
+  acdvData: initialACDVData,
+  currentUserLguCode,
+  isAdmin,
+  isViewer,
+}: AgencyDownloadsProps) {
   const isLguUser = !isAdmin && !isViewer;
-  const selectedAgencyCode = isLguUser ? currentUserLguCode : selectedAgency;
+  const defaultAgencyCode = isLguUser ? currentUserLguCode : 'all';
+  const [selectedAgency, setSelectedAgency] = useState<string>(defaultAgencyCode);
+  const [downloadType, setDownloadType] = useState<'all' | 'equipment' | 'vehicles' | 'personnel' | 'acdv' | 'hadr_team'>('all');
+  const [selectedData, setSelectedData] = useState<{
+    agencyCode: LGUCode;
+    equipment: Equipment[];
+    vehicles: Vehicle[];
+    personnel: Personnel[];
+    acdvData: ACDV[];
+  } | null>(null);
+  const [isLoadingAgency, setIsLoadingAgency] = useState(false);
+  const [selectionError, setSelectionError] = useState('');
+  const [exportError, setExportError] = useState('');
+  const selectionRequestId = useRef(0);
+  const selectedAgencyCode = selectedAgency;
+
+  const handleAgencyChange = async (agencyCode: string) => {
+    setSelectedAgency(agencyCode);
+    setSelectionError('');
+    if (!isLguUser || agencyCode === currentUserLguCode || agencyCode === 'all') {
+      selectionRequestId.current += 1;
+      setIsLoadingAgency(false);
+      return;
+    }
+
+    const agency = RIZAL_LGUS.find(lgu => lgu.code === agencyCode);
+    if (!agency) {
+      setSelectionError('Invalid agency selected.');
+      return;
+    }
+
+    const requestId = ++selectionRequestId.current;
+    setSelectedData(null);
+    setIsLoadingAgency(true);
+    try {
+      const data = await fetchDownloadsData(agency.code);
+      if (requestId === selectionRequestId.current) {
+        setSelectedData({ agencyCode: agency.code, ...data });
+      }
+    } catch (error) {
+      if (requestId === selectionRequestId.current) {
+        setSelectionError(error instanceof Error ? error.message : String(error));
+      }
+    } finally {
+      if (requestId === selectionRequestId.current) setIsLoadingAgency(false);
+    }
+  };
+
+  const handleClearSelectedAgency = () => {
+    selectionRequestId.current += 1;
+    setSelectedAgency(defaultAgencyCode);
+    setSelectedData(null);
+    setSelectionError('');
+    setIsLoadingAgency(false);
+  };
+
+  const selectedDataMatches = selectedData?.agencyCode === selectedAgencyCode;
+  const sourceEquipment = selectedDataMatches ? selectedData.equipment :
+    isLguUser && selectedAgencyCode !== currentUserLguCode ? [] : initialEquipment;
+  const sourceVehicles = selectedDataMatches ? selectedData.vehicles :
+    isLguUser && selectedAgencyCode !== currentUserLguCode ? [] : initialVehicles;
+  const sourcePersonnel = selectedDataMatches ? selectedData.personnel :
+    isLguUser && selectedAgencyCode !== currentUserLguCode ? [] : initialPersonnel;
+  const sourceACDVData = selectedDataMatches ? selectedData.acdvData :
+    isLguUser && selectedAgencyCode !== currentUserLguCode ? [] : initialACDVData;
+  const equipment = selectedAgencyCode === 'all' ? sourceEquipment : sourceEquipment.filter(item => item.agency === selectedAgencyCode);
+  const vehicles = selectedAgencyCode === 'all' ? sourceVehicles : sourceVehicles.filter(item => item.agency === selectedAgencyCode);
+  const personnel = selectedAgencyCode === 'all' ? sourcePersonnel : sourcePersonnel.filter(item => item.agency === selectedAgencyCode);
+  const acdvData = selectedAgencyCode === 'all' ? sourceACDVData : sourceACDVData.filter(item => item.registeredLGU === selectedAgencyCode);
 
   // Helper: get full municipality/LGU name from code
   const getMunicipalityName = (code: string) => {
@@ -41,13 +116,9 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
     });
   };
 
-  const agencyStats = getAgencyStats().filter(agency => !isLguUser || agency.code === currentUserLguCode);
+  const agencyStats = getAgencyStats().filter(agency => selectedAgencyCode === 'all' || agency.code === selectedAgencyCode);
 
-  const generateCSV = (agencyCode: string, reportType = downloadType) => {
-    const agencyName = RIZAL_LGUS.find(l => l.code === agencyCode)?.name || 'All_Agencies';
-    const timestamp = new Date().toISOString().split('T')[0];
-
-    let csvContent = '';
+  const getReportRows = (agencyCode: string, reportType = downloadType) => {
     const rows: string[][] = [];
 
     if (reportType === 'all' || reportType === 'equipment') {
@@ -140,19 +211,49 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
       rows.push(['No data available for the selected criteria']);
     }
 
-    csvContent = rows.map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+    return rows;
+  };
 
+  const getFileName = (agencyCode: string, extension: string) => {
+    const agencyName = RIZAL_LGUS.find(l => l.code === agencyCode)?.name || 'All_Agencies';
+    const timestamp = new Date().toISOString().split('T')[0];
+    return `DRRM_Resources_${agencyName.replace(/[^a-zA-Z0-9]/g, '_')}_${timestamp}.${extension}`;
+  };
+
+  const generateCSV = (agencyCode: string, reportType = downloadType) => {
+    setExportError('');
+    const csvContent = getReportRows(agencyCode, reportType)
+      .map(row => row.map(cell => `"${cell.replace(/"/g, '""')}"`).join(','))
+      .join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    const fileName = `DRRM_Resources_${agencyName.replace(/[^a-zA-Z0-9]/g, '_')}_${timestamp}.csv`;
-
     link.href = URL.createObjectURL(blob);
-    link.download = fileName;
+    link.download = getFileName(agencyCode, 'csv');
     link.click();
     URL.revokeObjectURL(link.href);
   };
 
-  const generatePDF = (agencyCode: string, viewerMode: boolean = false, reportType = downloadType) => {
+  const generateExcel = async (agencyCode: string, reportType = downloadType) => {
+    setExportError('');
+    try {
+      const ExcelJS = await import('exceljs');
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet(agencyCode === 'all' ? 'All Agencies' : 'Resources');
+      worksheet.addRows(getReportRows(agencyCode, reportType));
+      const file = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([file], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = getFileName(agencyCode, 'xlsx');
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const generatePDF = (agencyCode: string, output: 'download' | 'preview' | 'print-preview' = 'download', reportType = downloadType) => {
+    setExportError('');
     const agencyName = RIZAL_LGUS.find(l => l.code === agencyCode)?.name || 'All Agencies';
     const timestamp = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -290,7 +391,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
           
           }
           
-          /* Print controls */
+          /* Preview controls */
           .print-controls {
             text-align: right;
             margin-bottom: 20px;
@@ -312,18 +413,34 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
             font-size: 14px;
           }
           .btn-print:hover { background-color: #b91c1c; }
+
+          /* Viewer notice */
+          .viewer-notice {
+            text-align: right;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f3f4f6;
+            border-radius: 8px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+          }
           
           @media print { 
             body { padding: 0; } 
             .letterhead { page-break-after: avoid; }
             table { page-break-inside: auto; }
             tr { page-break-inside: avoid; page-break-after: auto; }
-            .print-controls { display: none !important; }
+            .print-controls, .viewer-notice { display: none !important; }
           }
         </style>
       </head>
       <body>
-        ${!viewerMode ? '<div class="print-controls"><button class="btn-print" onclick="window.print()">🖨️ Print Report</button></div>' : '<div class="print-controls" style="background:#fef3c7;"><span style="color:#92400e;font-weight:bold;">👁️ Viewer Mode – Printing is disabled.</span></div>'}
+        ${output === 'print-preview'
+          ? '<div class="print-controls"><button class="btn-print" onclick="window.print()">🖨️ Print Report</button></div>'
+          : output === 'preview'
+            ? '<div class="viewer-notice" style="background:#fef3c7;"><span style="color:#92400e;font-weight:bold;">👁️ Viewer Mode – Printing is disabled.</span></div>'
+            : ''}
         <!-- Official Letterhead -->
         <div class="letterhead">
           <div class="letterhead-text">
@@ -499,11 +616,90 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
     `;
 
     const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      printWindow.document.write(htmlContent);
-      printWindow.document.close();
-      printWindow.focus();
+    if (!printWindow) {
+      setExportError('Allow pop-ups to generate the PDF report.');
+      return;
     }
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    printWindow.focus();
+    if (output !== 'download') return;
+
+    printWindow.document.querySelector('.viewer-notice')?.remove();
+    const styleSource = document.createElement('style');
+    styleSource.textContent = printWindow.document.querySelector('style')?.textContent ?? '';
+    document.head.append(styleSource);
+    const scopeRules = (rules: CSSRuleList): string => Array.from(rules).map(rule => {
+      if (rule instanceof CSSStyleRule) {
+        const selectors = rule.selectorText.split(',').map(selector => {
+          const trimmed = selector.trim();
+          return trimmed === 'body' || trimmed === 'html' ? '.pdf-report-root' : `.pdf-report-root ${trimmed}`;
+        });
+        return `${selectors.join(', ')} { ${rule.style.cssText} }`;
+      }
+      if (rule instanceof CSSMediaRule) return `@media ${rule.conditionText} { ${scopeRules(rule.cssRules)} }`;
+      return rule.cssText;
+    }).join('\n');
+    const scopedStyles = styleSource.sheet ? scopeRules(styleSource.sheet.cssRules) : '';
+    styleSource.remove();
+    const reportContainer = document.createElement('div');
+    reportContainer.className = 'pdf-report-root';
+    reportContainer.innerHTML = printWindow.document.body.innerHTML;
+    const reportStyle = document.createElement('style');
+    reportStyle.textContent = scopedStyles;
+    reportContainer.prepend(reportStyle);
+    document.body.append(reportContainer);
+    void import('html2pdf.js')
+      .then(({ default: html2pdf }) => html2pdf()
+        .set({
+          filename: getFileName(agencyCode, 'pdf'),
+          margin: 0.5,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true },
+          jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' },
+        })
+        .from(reportContainer)
+        .save())
+      .then(() => {
+        reportContainer.remove();
+        printWindow.close();
+      })
+      .catch(error => {
+        setExportError(error instanceof Error ? error.message : String(error));
+        reportContainer.remove();
+        printWindow.close();
+      });
+  };
+
+  const renderExportActions = (agencyCode: string, reportType = downloadType, compact = false, includePrint = false) => {
+    const canDownloadFiles = !isLguUser || agencyCode === currentUserLguCode;
+    return (
+      <div className={`flex flex-wrap justify-center gap-2 ${compact ? 'text-xs' : ''}`}>
+      {!isViewer && canDownloadFiles && (
+        <>
+          <button onClick={() => generateCSV(agencyCode, reportType)} className={`inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded bg-green-600 text-white hover:bg-green-700`}>
+            <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden="true">📊</span><span>Download CSV</span>
+          </button>
+          <button onClick={() => void generateExcel(agencyCode, reportType)} className={`inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded bg-emerald-700 text-white hover:bg-emerald-800`}>
+            <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden="true">📗</span><span>Download Excel</span>
+          </button>
+          <button onClick={() => generatePDF(agencyCode, 'download', reportType)} className={`inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded bg-red-600 text-white hover:bg-red-700`}>
+            <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden="true">📄</span><span>Download PDF</span>
+          </button>
+        </>
+      )}
+      {!isViewer && includePrint && (
+        <button onClick={() => generatePDF(agencyCode, 'print-preview', reportType)} title="Preview before printing" className={`inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded bg-rose-800 text-white hover:bg-rose-900`}>
+          <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden="true">🖨️</span><span>Print PDF</span>
+        </button>
+      )}
+      {isViewer && (
+        <button onClick={() => generatePDF(agencyCode, 'preview', reportType)} className={`inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded bg-red-600 text-white hover:bg-red-700`}>
+          <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden="true">📄</span><span>Preview PDF</span>
+        </button>
+      )}
+      </div>
+    );
   };
 
   return (
@@ -518,40 +714,38 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
 
       {/* Filter Controls */}
       <div className="bg-white rounded-xl shadow-sm p-6">
-        <h2 className="text-lg font-semibold text-gray-800 mb-4">Download Options</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-gray-800">Download Options</h2>
+          <button
+            type="button"
+            onClick={handleClearSelectedAgency}
+            disabled={selectedAgencyCode === defaultAgencyCode}
+            className="rounded border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Clear selected Agency/LGU
+          </button>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Select Agency/LGU</label>
             <select
               value={selectedAgencyCode}
-              onChange={(e) => setSelectedAgency(e.target.value)}
-              disabled={isLguUser}
+              onChange={(e) => void handleAgencyChange(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
-              {isLguUser ? (
-                <option value={currentUserLguCode}>{getMunicipalityName(currentUserLguCode)}</option>
-              ) : (
-                <>
-                  <option value="all">All Agencies (Provincial Summary)</option>
-                  <optgroup label="Provincial">
-                    <option value="PDRRMO">PDRRMO - Province of Rizal</option>
-                  </optgroup>
-                  <optgroup label="City">
-                    <option value="ANTIPOLO">City of Antipolo</option>
-                  </optgroup>
-                  <optgroup label="Agencies">
-                    <option value="BFP_RIZAL">BFP Rizal</option>
-                    <option value="PCG_RIZAL">Coast Guard Rizal</option>
-                    <option value="PNP_RIZAL">PNP Rizal</option>
-                    <option value="IB_80TH">80th IB-2ID</option>
-                  </optgroup>
-                  <optgroup label="Municipalities">
-                    {RIZAL_LGUS.filter(l => l.type === 'municipality').map(lgu => (
-                      <option key={lgu.code} value={lgu.code}>{lgu.name}</option>
-                    ))}
-                  </optgroup>
-                </>
-              )}
+              {(isAdmin || isViewer) && <option value="all">All Agencies (Provincial Summary)</option>}
+              {[
+                { label: 'Provincial', type: 'provincial' },
+                { label: 'City', type: 'city' },
+                { label: 'Municipalities', type: 'municipality' },
+                { label: 'Agencies', type: 'agency' },
+              ].map(group => (
+                <optgroup key={group.type} label={group.label}>
+                  {RIZAL_LGUS.filter(lgu => lgu.type === group.type).map(lgu => (
+                    <option key={lgu.code} value={lgu.code}>{lgu.name}</option>
+                  ))}
+                </optgroup>
+              ))}
             </select>
           </div>
 
@@ -572,21 +766,12 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap gap-3">
-          {!isViewer && (
-            <button
-              onClick={() => generateCSV(selectedAgencyCode)}
-              className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
-            >
-              <span>📊</span> Download CSV
-            </button>
-          )}
-          <button
-            onClick={() => generatePDF(selectedAgencyCode, !!isViewer)}
-            className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
-          >
-            <span>📄</span> {isViewer ? 'Preview PDF Report' : 'Print PDF Report'}
-          </button>
+        {selectionError && <p className="mt-4 text-sm text-red-700" role="alert">{selectionError}</p>}
+        {exportError && <p className="mt-4 text-sm text-red-700" role="alert">{exportError}</p>}
+        {isLoadingAgency && <p className="mt-4 text-sm text-blue-700" role="status">Loading {getMunicipalityName(selectedAgencyCode)} data...</p>}
+
+        <div className="mt-6">
+          {renderExportActions(selectedAgencyCode, downloadType, false, true)}
         </div>
       </div>
 
@@ -643,37 +828,14 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
                     <span className="font-bold text-gray-800">{agency.totalResources}</span>
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex justify-center gap-2">
-                      {!isViewer && (
-                        <button
-                          onClick={() => {
-                            setSelectedAgency(agency.code);
-                            generateCSV(agency.code, 'all');
-                          }}
-                          className="px-3 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors text-sm"
-                          title="Download CSV"
-                        >
-                          📊
-                        </button>
-                      )}
-                      <button
-                        onClick={() => {
-                          setSelectedAgency(agency.code);
-                          generatePDF(agency.code, !!isViewer, 'all');
-                        }}
-                        className="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 transition-colors text-sm"
-                        title={isViewer ? 'Preview PDF' : 'Print PDF'}
-                      >
-                        📄
-                      </button>
-                    </div>
+                    {renderExportActions(agency.code, 'all', true)}
                   </td>
 
                 </tr>
               ))}
               {/* Total Row */}
               <tr className="bg-gray-100 font-bold">
-                <td className="px-4 py-3 text-gray-800">{isLguUser ? `${getMunicipalityName(currentUserLguCode)} TOTAL` : 'PROVINCIAL TOTAL'}</td>
+                <td className="px-4 py-3 text-gray-800">{selectedAgencyCode === 'all' ? 'PROVINCIAL TOTAL' : `${getMunicipalityName(selectedAgencyCode)} TOTAL`}</td>
                 <td className="px-4 py-3 text-center">-</td>
                 <td className="px-4 py-3 text-center text-blue-600">
                   {agencyStats.reduce((sum, a) => sum + a.equipmentCount, 0)}
@@ -691,32 +853,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
                   {agencyStats.reduce((sum, a) => sum + a.totalResources, 0)}
                 </td>
                 <td className="px-4 py-3">
-                  <div className="flex justify-center gap-2">
-                    {(isAdmin || isViewer) && (
-                      <>
-                        <button
-                          onClick={() => {
-                            setSelectedAgency('all');
-                            generateCSV('all', 'all');
-                          }}
-                          className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition-colors text-sm"
-                          title="Download All CSV"
-                        >
-                          📊 All
-                        </button>
-                        <button
-                          onClick={() => {
-                            setSelectedAgency('all');
-                            generatePDF('all', false, 'all');
-                          }}
-                          className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-sm"
-                          title="Print All PDF"
-                        >
-                          📄 All
-                        </button>
-                      </>
-                    )}
-                  </div>
+                  {selectedAgencyCode === 'all' && renderExportActions('all', 'all', true)}
                 </td>
               </tr>
             </tbody>
@@ -737,16 +874,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
             </div>
             <div className="text-5xl opacity-50">🔧</div>
           </div>
-          {!isViewer && (
-            <button
-              onClick={() => generateCSV('all', 'equipment')}
-              style={{width:'100%',marginTop:'16px',padding:'8px 0',background:'rgba(255,255,255,0.2)',borderRadius:'8px',color:'#fff',border:'1px solid rgba(255,255,255,0.4)',cursor:'pointer',fontWeight:'600',fontSize:'14px'}}
-              onMouseOver={e=>(e.currentTarget.style.background='rgba(255,255,255,0.35)')}
-              onMouseOut={e=>(e.currentTarget.style.background='rgba(255,255,255,0.2)')}
-            >
-              ⬇ Download Equipment CSV
-            </button>
-          )}
+          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'equipment', true)}</div>
         </div>
 
         <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white">
@@ -758,16 +886,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
             </div>
             <div className="text-5xl opacity-50">🚗</div>
           </div>
-          {!isViewer && (
-            <button
-              onClick={() => generateCSV('all', 'vehicles')}
-              style={{width:'100%',marginTop:'16px',padding:'8px 0',background:'rgba(255,255,255,0.2)',borderRadius:'8px',color:'#fff',border:'1px solid rgba(255,255,255,0.4)',cursor:'pointer',fontWeight:'600',fontSize:'14px'}}
-              onMouseOver={e=>(e.currentTarget.style.background='rgba(255,255,255,0.35)')}
-              onMouseOut={e=>(e.currentTarget.style.background='rgba(255,255,255,0.2)')}
-            >
-              ⬇ Download Vehicles CSV
-            </button>
-          )}
+          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'vehicles', true)}</div>
         </div>
 
         <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl p-6 text-white">
@@ -779,16 +898,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
             </div>
             <div className="text-5xl opacity-50">👥</div>
           </div>
-          {!isViewer && (
-            <button
-              onClick={() => generateCSV('all', 'personnel')}
-              style={{width:'100%',marginTop:'16px',padding:'8px 0',background:'rgba(255,255,255,0.2)',borderRadius:'8px',color:'#fff',border:'1px solid rgba(255,255,255,0.4)',cursor:'pointer',fontWeight:'600',fontSize:'14px'}}
-              onMouseOver={e=>(e.currentTarget.style.background='rgba(255,255,255,0.35)')}
-              onMouseOut={e=>(e.currentTarget.style.background='rgba(255,255,255,0.2)')}
-            >
-              ⬇ Download Personnel CSV
-            </button>
-          )}
+          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'personnel', true)}</div>
         </div>
 
         <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white">
@@ -800,16 +910,7 @@ export default function AgencyDownloads({ equipment, vehicles, personnel, acdvDa
             </div>
             <div className="text-5xl opacity-50">🤝</div>
           </div>
-          {!isViewer && (
-            <button
-              onClick={() => generateCSV('all', 'acdv')}
-              style={{width:'100%',marginTop:'16px',padding:'8px 0',background:'rgba(255,255,255,0.2)',borderRadius:'8px',color:'#fff',border:'1px solid rgba(255,255,255,0.4)',cursor:'pointer',fontWeight:'600',fontSize:'14px'}}
-              onMouseOver={e=>(e.currentTarget.style.background='rgba(255,255,255,0.35)')}
-              onMouseOut={e=>(e.currentTarget.style.background='rgba(255,255,255,0.2)')}
-            >
-              ⬇ Download ACDV CSV
-            </button>
-          )}
+          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'acdv', true)}</div>
         </div>
       </div>
     </div>

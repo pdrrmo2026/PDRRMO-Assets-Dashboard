@@ -360,7 +360,7 @@ button {
 .bg-green-50  { background-color: #f0fdf4 !important; }
 .hover\:bg-green-700:hover { background-color: #15803d !important; }
 
-/* Red buttons (Delete, Print PDF, danger) */
+/* Red buttons (Delete, PDF, danger) */
 .bg-red-600   { background-color: #dc2626 !important; }
 .bg-red-700   { background-color: #b91c1c !important; }
 .bg-red-100   { background-color: #fee2e2 !important; }
