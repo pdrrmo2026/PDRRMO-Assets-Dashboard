@@ -252,7 +252,7 @@ export default function AgencyDownloads({
     }
   };
 
-  const generatePDF = (agencyCode: string, output: 'download' | 'preview' | 'print-preview' = 'download', reportType = downloadType) => {
+  const generatePDF = (agencyCode: string, output: 'download' | 'print-preview', reportType = downloadType) => {
     setExportError('');
     const agencyName = RIZAL_LGUS.find(l => l.code === agencyCode)?.name || 'All Agencies';
     const timestamp = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -414,33 +414,19 @@ export default function AgencyDownloads({
           }
           .btn-print:hover { background-color: #b91c1c; }
 
-          /* Viewer notice */
-          .viewer-notice {
-            text-align: right;
-            margin-bottom: 20px;
-            padding: 15px;
-            background: #f3f4f6;
-            border-radius: 8px;
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-          }
-          
           @media print { 
             body { padding: 0; } 
             .letterhead { page-break-after: avoid; }
             table { page-break-inside: auto; }
             tr { page-break-inside: avoid; page-break-after: auto; }
-            .print-controls, .viewer-notice { display: none !important; }
+            .print-controls { display: none !important; }
           }
         </style>
       </head>
       <body>
         ${output === 'print-preview'
           ? '<div class="print-controls"><button class="btn-print" onclick="window.print()">🖨️ Print Report</button></div>'
-          : output === 'preview'
-            ? '<div class="viewer-notice" style="background:#fef3c7;"><span style="color:#92400e;font-weight:bold;">👁️ Viewer Mode – Printing is disabled.</span></div>'
-            : ''}
+          : ''}
         <!-- Official Letterhead -->
         <div class="letterhead">
           <div class="letterhead-text">
@@ -615,19 +601,21 @@ export default function AgencyDownloads({
       </html>
     `;
 
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-      setExportError('Allow pop-ups to generate the PDF report.');
+    if (output === 'print-preview') {
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) {
+        setExportError('Allow pop-ups to preview and print the PDF report.');
+        return;
+      }
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
+      printWindow.focus();
       return;
     }
-    printWindow.document.write(htmlContent);
-    printWindow.document.close();
-    printWindow.focus();
-    if (output !== 'download') return;
 
-    printWindow.document.querySelector('.viewer-notice')?.remove();
+    const reportDocument = new DOMParser().parseFromString(htmlContent, 'text/html');
     const styleSource = document.createElement('style');
-    styleSource.textContent = printWindow.document.querySelector('style')?.textContent ?? '';
+    styleSource.textContent = reportDocument.querySelector('style')?.textContent ?? '';
     document.head.append(styleSource);
     const scopeRules = (rules: CSSRuleList): string => Array.from(rules).map(rule => {
       if (rule instanceof CSSStyleRule) {
@@ -644,7 +632,7 @@ export default function AgencyDownloads({
     styleSource.remove();
     const reportContainer = document.createElement('div');
     reportContainer.className = 'pdf-report-root';
-    reportContainer.innerHTML = printWindow.document.body.innerHTML;
+    reportContainer.innerHTML = reportDocument.body.innerHTML;
     const reportStyle = document.createElement('style');
     reportStyle.textContent = scopedStyles;
     reportContainer.prepend(reportStyle);
@@ -662,40 +650,34 @@ export default function AgencyDownloads({
         .save())
       .then(() => {
         reportContainer.remove();
-        printWindow.close();
       })
       .catch(error => {
         setExportError(error instanceof Error ? error.message : String(error));
         reportContainer.remove();
-        printWindow.close();
       });
   };
 
   const renderExportActions = (agencyCode: string, reportType = downloadType, compact = false, includePrint = false) => {
     const canDownloadFiles = !isLguUser || agencyCode === currentUserLguCode;
+    const actionButtonClass = `inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded border border-black bg-white text-black hover:bg-gray-100`;
     return (
       <div className={`flex flex-wrap justify-center gap-2 ${compact ? 'text-xs' : ''}`}>
       {!isViewer && canDownloadFiles && (
         <>
-          <button onClick={() => generateCSV(agencyCode, reportType)} className={`inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded bg-green-600 text-white hover:bg-green-700`}>
-            <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden="true">📊</span><span>Download CSV</span>
+          <button onClick={() => generateCSV(agencyCode, reportType)} className={actionButtonClass}>
+            Download CSV
           </button>
-          <button onClick={() => void generateExcel(agencyCode, reportType)} className={`inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded bg-emerald-700 text-white hover:bg-emerald-800`}>
-            <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden="true">📗</span><span>Download Excel</span>
+          <button onClick={() => void generateExcel(agencyCode, reportType)} className={actionButtonClass}>
+            Download Excel
           </button>
-          <button onClick={() => generatePDF(agencyCode, 'download', reportType)} className={`inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded bg-red-600 text-white hover:bg-red-700`}>
-            <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden="true">📄</span><span>Download PDF</span>
+          <button onClick={() => generatePDF(agencyCode, 'download', reportType)} className={actionButtonClass}>
+            Download PDF
           </button>
         </>
       )}
-      {!isViewer && includePrint && (
-        <button onClick={() => generatePDF(agencyCode, 'print-preview', reportType)} title="Preview before printing" className={`inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded bg-rose-800 text-white hover:bg-rose-900`}>
-          <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden="true">🖨️</span><span>Print PDF</span>
-        </button>
-      )}
-      {isViewer && (
-        <button onClick={() => generatePDF(agencyCode, 'preview', reportType)} className={`inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded bg-red-600 text-white hover:bg-red-700`}>
-          <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden="true">📄</span><span>Preview PDF</span>
+      {includePrint && (
+        <button onClick={() => generatePDF(agencyCode, 'print-preview', reportType)} title="Preview before printing" className={actionButtonClass}>
+          <span className="inline-flex w-5 shrink-0 justify-center" aria-hidden="true">🖨️</span>Print PDF
         </button>
       )}
       </div>
@@ -714,13 +696,13 @@ export default function AgencyDownloads({
 
       {/* Filter Controls */}
       <div className="bg-white rounded-xl shadow-sm p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-start gap-3">
           <h2 className="text-lg font-semibold text-gray-800">Download Options</h2>
           <button
             type="button"
             onClick={handleClearSelectedAgency}
             disabled={selectedAgencyCode === defaultAgencyCode}
-            className="rounded border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded border border-black bg-white px-3 py-2 text-sm text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Clear selected Agency/LGU
           </button>
