@@ -682,11 +682,15 @@ export default function AgencyDownloads({
       });
   };
 
-  const renderExportActions = (agencyCode: string, reportType: DownloadReportType, compact = false, includePrint = false) => {
+  const renderExportActions = (agencyCode: string, reportType: DownloadReportType, compact = false, includePrint = false, cardLayout = false) => {
     const canDownloadFiles = !isLguUser || agencyCode === currentUserLguCode;
-    const actionButtonClass = `inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded border border-black bg-white text-black hover:bg-gray-100`;
+    const actionButtonClass = cardLayout
+      ? 'inline-flex w-full min-h-8 items-center justify-center gap-1 px-1 text-[11px] whitespace-nowrap rounded border border-black bg-white text-black hover:bg-gray-100'
+      : `inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded border border-black bg-white text-black hover:bg-gray-100`;
     return (
-      <div className={`flex flex-wrap justify-center gap-2 ${compact ? 'text-xs' : ''}`}>
+      <div className={cardLayout
+        ? 'grid grid-cols-[repeat(auto-fit,minmax(100px,1fr))] gap-2'
+        : `flex flex-wrap justify-center gap-2 ${compact ? 'text-xs' : ''}`}>
       {!isViewer && canDownloadFiles && (
         <>
           <button onClick={() => generateCSV(agencyCode, reportType)} className={actionButtonClass}>
@@ -764,8 +768,8 @@ export default function AgencyDownloads({
       </div>
 
       {/* Quick Download Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-4 text-white">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-blue-100">Equipment Report</p>
@@ -776,10 +780,10 @@ export default function AgencyDownloads({
             </div>
             <div className="text-5xl opacity-50">🔧</div>
           </div>
-          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'equipment', true, true)}</div>
+          <div className="mt-3">{renderExportActions(selectedAgencyCode, 'equipment', true, true, true)}</div>
         </div>
 
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white">
+        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-4 text-white">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-green-100">Vehicle Report</p>
@@ -788,10 +792,10 @@ export default function AgencyDownloads({
             </div>
             <div className="text-5xl opacity-50">🚗</div>
           </div>
-          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'vehicles', true, true)}</div>
+          <div className="mt-3">{renderExportActions(selectedAgencyCode, 'vehicles', true, true, true)}</div>
         </div>
 
-        <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl p-6 text-white">
+        <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl p-4 text-white">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-orange-100">Personnel Report</p>
@@ -800,10 +804,10 @@ export default function AgencyDownloads({
             </div>
             <div className="text-5xl opacity-50">👥</div>
           </div>
-          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'personnel', true, true)}</div>
+          <div className="mt-3">{renderExportActions(selectedAgencyCode, 'personnel', true, true, true)}</div>
         </div>
 
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white">
+        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-4 text-white">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-purple-100">ACDV Report</p>
@@ -812,10 +816,10 @@ export default function AgencyDownloads({
             </div>
             <div className="text-5xl opacity-50">🤝</div>
           </div>
-          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'acdv', true, true)}</div>
+          <div className="mt-3">{renderExportActions(selectedAgencyCode, 'acdv', true, true, true)}</div>
         </div>
 
-        <div className="bg-gradient-to-br from-teal-500 to-teal-600 rounded-xl p-6 text-white">
+        <div className="bg-gradient-to-br from-teal-500 to-teal-600 rounded-xl p-4 text-white">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-teal-100">HADR Team</p>
@@ -824,10 +828,10 @@ export default function AgencyDownloads({
             </div>
             <div className="text-5xl opacity-50">🚨</div>
           </div>
-          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'hadr_team', true, true)}</div>
+          <div className="mt-3">{renderExportActions(selectedAgencyCode, 'hadr_team', true, true, true)}</div>
         </div>
 
-        <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl p-6 text-white">
+        <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl p-4 text-white">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-indigo-100">All Resources</p>
@@ -836,7 +840,7 @@ export default function AgencyDownloads({
             </div>
             <div className="text-5xl opacity-50">📦</div>
           </div>
-          <div className="mt-4">{renderExportActions(selectedAgencyCode, 'all', true, true)}</div>
+          <div className="mt-3">{renderExportActions(selectedAgencyCode, 'all', true, true, true)}</div>
         </div>
       </div>
 
