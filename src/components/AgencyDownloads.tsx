@@ -15,6 +15,7 @@ function loadHtml2pdf() {
 }
 
 type DownloadReportType = 'all' | 'equipment' | 'vehicles' | 'personnel' | 'acdv' | 'hadr_team';
+const AGENCY_ORDER = new Map<LGUCode, number>(RIZAL_LGUS.map((lgu, index) => [lgu.code, index]));
 
 interface AgencyDownloadsProps {
   equipment: Equipment[];
@@ -106,10 +107,27 @@ export default function AgencyDownloads({
     isLguUser && selectedAgencyCode !== currentUserLguCode ? [] : initialPersonnel;
   const sourceACDVData = selectedDataMatches ? selectedData.acdvData :
     isLguUser && selectedAgencyCode !== currentUserLguCode ? [] : initialACDVData;
-  const equipment = selectedAgencyCode === 'all' ? sourceEquipment : sourceEquipment.filter(item => item.agency === selectedAgencyCode);
-  const vehicles = selectedAgencyCode === 'all' ? sourceVehicles : sourceVehicles.filter(item => item.agency === selectedAgencyCode);
-  const personnel = selectedAgencyCode === 'all' ? sourcePersonnel : sourcePersonnel.filter(item => item.agency === selectedAgencyCode);
-  const acdvData = selectedAgencyCode === 'all' ? sourceACDVData : sourceACDVData.filter(item => item.registeredLGU === selectedAgencyCode);
+  const sortByAgency = <T,>(items: T[], getAgency: (item: T) => LGUCode): T[] => {
+    if (!isAdmin && !isViewer) return items;
+    return [...items].sort((a, b) =>
+      (AGENCY_ORDER.get(getAgency(a)) ?? 0) - (AGENCY_ORDER.get(getAgency(b)) ?? 0));
+  };
+  const equipment = sortByAgency(
+    selectedAgencyCode === 'all' ? sourceEquipment : sourceEquipment.filter(item => item.agency === selectedAgencyCode),
+    item => item.agency,
+  );
+  const vehicles = sortByAgency(
+    selectedAgencyCode === 'all' ? sourceVehicles : sourceVehicles.filter(item => item.agency === selectedAgencyCode),
+    item => item.agency,
+  );
+  const personnel = sortByAgency(
+    selectedAgencyCode === 'all' ? sourcePersonnel : sourcePersonnel.filter(item => item.agency === selectedAgencyCode),
+    item => item.agency,
+  );
+  const acdvData = sortByAgency(
+    selectedAgencyCode === 'all' ? sourceACDVData : sourceACDVData.filter(item => item.registeredLGU === selectedAgencyCode),
+    item => item.registeredLGU,
+  );
 
   // Helper: get full municipality/LGU name from code
   const getMunicipalityName = (code: string) => {
@@ -685,7 +703,7 @@ export default function AgencyDownloads({
   const renderExportActions = (agencyCode: string, reportType: DownloadReportType, compact = false, includePrint = false, cardLayout = false) => {
     const canDownloadFiles = !isLguUser || agencyCode === currentUserLguCode;
     const actionButtonClass = cardLayout
-      ? 'inline-flex min-w-0 w-full min-h-8 items-center justify-center gap-1 px-1 text-[11px] whitespace-nowrap rounded border border-black bg-white text-black hover:bg-gray-100'
+      ? 'inline-flex min-w-0 w-full min-h-9 items-center justify-center gap-1 px-1 text-[11px] leading-tight text-center whitespace-normal break-words rounded border border-black bg-white text-black hover:bg-gray-100'
       : `inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded border border-black bg-white text-black hover:bg-gray-100`;
     return (
       <div className={cardLayout
