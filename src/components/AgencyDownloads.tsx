@@ -217,7 +217,7 @@ export default function AgencyDownloads({
 
       if (filteredPersonnel.length > 0 || reportType === 'hadr_team') {
         rows.push(['=== HADR TEAM TRAINING REPORT ===']);
-        rows.push(['HADR Team', 'Rizal PDRRMO/PDRRMC Personnel Trained', 'Personnel Trained (LGU)', 'LGUs Trained']);
+        rows.push(['HADR Team', 'Rizal PDRRMO/PDRRMC/ Response Cluster Personnel Trained', 'Personnel Trained (LGU)', 'LGUs Trained']);
         HADR_TEAMS.forEach(team => {
           const personnelInTeam = filteredPersonnel.filter(p => (p.hadrTeam || []).includes(team));
           const pdrrmcAgencies = ['PDRRMO', 'BFP_RIZAL', 'PCG_RIZAL', 'IB_80TH', 'PNP_RIZAL', 'DPWH_DEO1', 'DPWH_DEO2'];
@@ -564,7 +564,7 @@ export default function AgencyDownloads({
           <thead>
             <tr>
               <th>HADR Team</th>
-              <th>Rizal PDRRMO/PDRRMC Personnel Trained</th>
+              <th>Rizal PDRRMO/PDRRMC/ Response Cluster Personnel Trained</th>
               <th>Personnel Trained (LGU)</th>
               <th>LGUs Trained</th>
             </tr>
