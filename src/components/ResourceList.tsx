@@ -33,6 +33,8 @@ const statuses = ['Active', 'On Leave', 'Deployed'];interface ResourceListProps 
 export default function ResourceList({ type, data, onUpdate, onDelete, currentUserLguCode, isAdmin, isViewer }: ResourceListProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterAgency, setFilterAgency] = useState<string>((isAdmin || isViewer) ? 'all' : currentUserLguCode);
+  const [filterTraining, setFilterTraining] = useState<string>('all');
+  const [filterHadrTeam, setFilterHadrTeam] = useState<string>('all');
   const [filterCondition, setFilterCondition] = useState<string>('all');
   const [filterResourceType, setFilterResourceType] = useState<string>('all');
   const [selectedItem, setSelectedItem] = useState<any>(null);
@@ -57,6 +59,10 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
         (item as Personnel).position.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesAgency = filterAgency === 'all' || item.agency === filterAgency;
+    const matchesTraining = type !== 'personnel' || filterTraining === 'all' ||
+      getPersonnelTrainingLabels(item as Personnel).includes(filterTraining);
+    const matchesHadrTeam = type !== 'personnel' || filterHadrTeam === 'all' ||
+      getPersonnelTrainingLabels(item as Personnel).includes(filterHadrTeam);
 
     const matchesCondition = filterCondition === 'all' || 
       (type === 'equipment' && (item as Equipment).condition === filterCondition) ||
@@ -66,7 +72,7 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
     const matchesResourceType = filterResourceType === 'all' ||
       (type === 'equipment' && (item as Equipment).type === filterResourceType) ||
       (type === 'vehicles' && (item as Vehicle).type === filterResourceType);
-    return matchesSearch && matchesAgency && matchesCondition && matchesResourceType;
+    return matchesSearch && matchesAgency && matchesTraining && matchesHadrTeam && matchesCondition && matchesResourceType;
   });
 
   const getConditionColor = (condition: string) => {
@@ -720,7 +726,7 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
 
       {/* Filters */}
       <div className="bg-white rounded-xl shadow-sm p-4 mb-6">
-        <div className={`grid grid-cols-1 ${type === 'personnel' ? 'md:grid-cols-4' : 'md:grid-cols-5'} gap-4`}>
+        <div className={`grid grid-cols-1 gap-4 ${type === 'personnel' ? 'md:grid-cols-6' : 'md:grid-cols-5'}`}>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Search</label>
             <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search..." className="w-full px-4 py-2 border border-gray-300 rounded-lg" />
@@ -746,6 +752,24 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
               </select>
             </div>
           )}
+          {type === 'personnel' && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Training</label>
+              <select value={filterTraining} onChange={(e) => setFilterTraining(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                <option value="all">All Trainings</option>
+                {PERSONNEL_TRAININGS.map(training => <option key={training} value={training}>{training}</option>)}
+              </select>
+            </div>
+          )}
+          {type === 'personnel' && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">HADR Team</label>
+              <select value={filterHadrTeam} onChange={(e) => setFilterHadrTeam(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                <option value="all">All HADR Teams</option>
+                {HADR_TEAMS.map(team => <option key={team} value={team}>{team}</option>)}
+              </select>
+            </div>
+          )}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">{type === 'personnel' ? 'Status' : 'Condition'}</label>
             <select value={filterCondition} onChange={(e) => setFilterCondition(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg">
@@ -754,7 +778,7 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
             </select>
           </div>
           <div className="flex items-end">
-            <button onClick={() => { setSearchTerm(''); setFilterAgency((isAdmin || isViewer) ? 'all' : currentUserLguCode); setFilterCondition('all'); setFilterResourceType('all'); }} className="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-lg">Clear Filters</button>
+            <button onClick={() => { setSearchTerm(''); setFilterAgency((isAdmin || isViewer) ? 'all' : currentUserLguCode); setFilterTraining('all'); setFilterHadrTeam('all'); setFilterCondition('all'); setFilterResourceType('all'); }} className="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-lg">Clear Filters</button>
           </div>
         </div>
       </div>

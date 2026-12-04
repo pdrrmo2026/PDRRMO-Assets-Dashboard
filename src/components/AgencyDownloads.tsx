@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Equipment, Vehicle, Personnel, ACDV, LGUCode, RIZAL_LGUS, HADR_TEAMS, getPersonnelTrainingLabels } from '../types';
 import { fetchDownloadsData } from '../lib/db';
+import ResourceList from './ResourceList';
+import ACDVList from './ACDVList';
 
 let html2pdfImport: Promise<typeof import('html2pdf.js')> | undefined;
 
@@ -15,6 +17,7 @@ function loadHtml2pdf() {
 }
 
 type DownloadReportType = 'all' | 'equipment' | 'vehicles' | 'personnel' | 'acdv' | 'hadr_team';
+type RecordTab = 'equipment-list' | 'vehicle-list' | 'personnel-list' | 'acdv-list';
 const AGENCY_ORDER = new Map<LGUCode, number>(RIZAL_LGUS.map((lgu, index) => [lgu.code, index]));
 
 interface AgencyDownloadsProps {
@@ -25,6 +28,14 @@ interface AgencyDownloadsProps {
   currentUserLguCode: LGUCode;
   isAdmin: boolean;
   isViewer?: boolean;
+  onEquipmentUpdate: (item: Equipment) => void;
+  onEquipmentDelete: (id: string) => void;
+  onVehicleUpdate: (item: Vehicle) => void;
+  onVehicleDelete: (id: string) => void;
+  onPersonnelUpdate: (item: Personnel) => void;
+  onPersonnelDelete: (id: string) => void;
+  onACDVUpdate: (item: ACDV) => void;
+  onACDVDelete: (id: string) => void;
 }
 
 export default function AgencyDownloads({
@@ -35,6 +46,14 @@ export default function AgencyDownloads({
   currentUserLguCode,
   isAdmin,
   isViewer,
+  onEquipmentUpdate,
+  onEquipmentDelete,
+  onVehicleUpdate,
+  onVehicleDelete,
+  onPersonnelUpdate,
+  onPersonnelDelete,
+  onACDVUpdate,
+  onACDVDelete,
 }: AgencyDownloadsProps) {
   useEffect(() => {
     void loadHtml2pdf().catch(error => {
@@ -45,6 +64,7 @@ export default function AgencyDownloads({
   const isLguUser = !isAdmin && !isViewer;
   const defaultAgencyCode = isLguUser ? currentUserLguCode : 'all';
   const [selectedAgency, setSelectedAgency] = useState<string>(defaultAgencyCode);
+  const [activeRecordTab, setActiveRecordTab] = useState<RecordTab>('equipment-list');
   const [selectedData, setSelectedData] = useState<{
     agencyCode: LGUCode;
     equipment: Equipment[];
@@ -135,25 +155,6 @@ export default function AgencyDownloads({
     return lgu ? lgu.name : code;
   };
 
-  // Group data by agency
-  const getAgencyStats = () => {
-    return RIZAL_LGUS.map(lgu => {
-      const eqCount = equipment.filter(e => e.agency === lgu.code).reduce((sum, e) => sum + e.quantity, 0);
-      const vCount = vehicles.filter(v => v.agency === lgu.code).reduce((sum, v) => sum + (v.quantity || 1), 0);
-      const pCount = personnel.filter(p => p.agency === lgu.code).length;
-      const acdvCount = acdvData.filter(a => a.registeredLGU === lgu.code).length;
-      return {
-        ...lgu,
-        equipmentCount: eqCount,
-        vehicleCount: vCount,
-        personnelCount: pCount,
-        acdvCount: acdvCount,
-        totalResources: eqCount + vCount + pCount + acdvCount,
-      };
-    });
-  };
-
-  const agencyStats = getAgencyStats().filter(agency => selectedAgencyCode === 'all' || agency.code === selectedAgencyCode);
   const totalResourceCount =
     equipment.reduce((sum, item) => sum + item.quantity, 0) +
     vehicles.reduce((sum, item) => sum + (item.quantity || 1), 0) +
@@ -700,11 +701,13 @@ export default function AgencyDownloads({
       });
   };
 
+  const quickDownloadCardStyle = { background: 'linear-gradient(to bottom, #1e3a8a, #1d4ed8)' };
+
   const renderExportActions = (agencyCode: string, reportType: DownloadReportType, compact = false, includePrint = false, cardLayout = false) => {
     const canDownloadFiles = !isLguUser || agencyCode === currentUserLguCode;
     const actionButtonClass = cardLayout
-      ? 'inline-flex min-w-0 w-full min-h-8 items-center justify-center gap-1 px-1 text-[10px] leading-none text-center whitespace-nowrap rounded border border-black bg-white text-black hover:bg-gray-100'
-      : `inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded border border-black bg-white text-black hover:bg-gray-100`;
+      ? 'inline-flex min-w-0 w-full min-h-8 items-center justify-center gap-1 px-1 text-[10px] leading-none text-center whitespace-nowrap rounded border border-orange-700 bg-orange-500 text-white hover:bg-orange-700'
+      : `inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded border border-orange-700 bg-orange-500 text-white hover:bg-orange-700`;
     return (
       <div className={cardLayout
         ? 'grid grid-cols-2 gap-1'
@@ -787,7 +790,7 @@ export default function AgencyDownloads({
 
       {/* Quick Download Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        <div className="min-w-0 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 p-2 text-white">
+        <div className="min-w-0 rounded-xl p-2 text-white" style={quickDownloadCardStyle}>
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <p className="break-words text-xs font-medium leading-tight text-blue-100">Equipment Report</p>
@@ -801,60 +804,60 @@ export default function AgencyDownloads({
           <div className="mt-2">{renderExportActions(selectedAgencyCode, 'equipment', true, true, true)}</div>
         </div>
 
-        <div className="min-w-0 rounded-xl bg-gradient-to-br from-green-500 to-green-600 p-2 text-white">
+        <div className="min-w-0 rounded-xl p-2 text-white" style={quickDownloadCardStyle}>
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="break-words text-xs font-medium leading-tight text-green-100">Vehicle Report</p>
+              <p className="break-words text-xs font-medium leading-tight text-blue-100">Vehicle Report</p>
               <p className="mt-1 break-all text-2xl font-bold leading-none tabular-nums">{vehicles.reduce((sum, item) => sum + (item.quantity || 1), 0)}</p>
-              <p className="mt-1 break-words text-[11px] leading-tight text-green-200">Total Units</p>
+              <p className="mt-1 break-words text-[11px] leading-tight text-blue-200">Total Units</p>
             </div>
             <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">🚗</div>
           </div>
           <div className="mt-2">{renderExportActions(selectedAgencyCode, 'vehicles', true, true, true)}</div>
         </div>
 
-        <div className="min-w-0 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 p-2 text-white">
+        <div className="min-w-0 rounded-xl p-2 text-white" style={quickDownloadCardStyle}>
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="break-words text-xs font-medium leading-tight text-orange-100">Personnel Report</p>
+              <p className="break-words text-xs font-medium leading-tight text-blue-100">Personnel Report</p>
               <p className="mt-1 break-all text-2xl font-bold leading-none tabular-nums">{personnel.length}</p>
-              <p className="mt-1 break-words text-[11px] leading-tight text-orange-200">Total Personnel</p>
+              <p className="mt-1 break-words text-[11px] leading-tight text-blue-200">Total Personnel</p>
             </div>
             <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">👥</div>
           </div>
           <div className="mt-2">{renderExportActions(selectedAgencyCode, 'personnel', true, true, true)}</div>
         </div>
 
-        <div className="min-w-0 rounded-xl bg-gradient-to-br from-purple-500 to-purple-600 p-2 text-white">
+        <div className="min-w-0 rounded-xl p-2 text-white" style={quickDownloadCardStyle}>
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="break-words text-xs font-medium leading-tight text-purple-100">ACDV Report</p>
+              <p className="break-words text-xs font-medium leading-tight text-blue-100">ACDV Report</p>
               <p className="mt-1 break-all text-2xl font-bold leading-none tabular-nums">{acdvData.length}</p>
-              <p className="mt-1 break-words text-[11px] leading-tight text-purple-200">Total Organizations</p>
+              <p className="mt-1 break-words text-[11px] leading-tight text-blue-200">Total Organizations</p>
             </div>
             <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">🤝</div>
           </div>
           <div className="mt-2">{renderExportActions(selectedAgencyCode, 'acdv', true, true, true)}</div>
         </div>
 
-        <div className="min-w-0 rounded-xl bg-gradient-to-br from-teal-500 to-teal-600 p-2 text-white">
+        <div className="min-w-0 rounded-xl p-2 text-white" style={quickDownloadCardStyle}>
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="break-words text-xs font-medium leading-tight text-teal-100">HADR Team</p>
+              <p className="break-words text-xs font-medium leading-tight text-blue-100">HADR Team</p>
               <p className="mt-1 break-all text-2xl font-bold leading-none tabular-nums">{hadrTeamMemberCount}</p>
-              <p className="mt-1 break-words text-[11px] leading-tight text-teal-200">Team Members</p>
+              <p className="mt-1 break-words text-[11px] leading-tight text-blue-200">Team Members</p>
             </div>
             <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">🚨</div>
           </div>
           <div className="mt-2">{renderExportActions(selectedAgencyCode, 'hadr_team', true, true, true)}</div>
         </div>
 
-        <div className="min-w-0 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 p-2 text-white">
+        <div className="min-w-0 rounded-xl p-2 text-white" style={quickDownloadCardStyle}>
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="break-words text-xs font-medium leading-tight text-indigo-100">All Resources</p>
+              <p className="break-words text-xs font-medium leading-tight text-blue-100">All Resources</p>
               <p className="mt-1 break-all text-2xl font-bold leading-none tabular-nums">{totalResourceCount}</p>
-              <p className="mt-1 break-words text-[11px] leading-tight text-indigo-200">Total Resources</p>
+              <p className="mt-1 break-words text-[11px] leading-tight text-blue-200">Total Resources</p>
             </div>
             <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">📦</div>
           </div>
@@ -862,91 +865,76 @@ export default function AgencyDownloads({
         </div>
       </div>
 
-      {/* Agency Summary Cards */}
-      <div className="bg-white rounded-xl shadow-sm p-6">
-        <h2 className="text-lg font-semibold text-gray-800 mb-4">Rizal Province LGU Summary</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50 border-b">
-              <tr>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">LGU / Agency</th>
-                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Type</th>
-                <th className="px-4 py-3 text-center text-sm font-semibold text-blue-700">🔧 Equipment</th>
-                <th className="px-4 py-3 text-center text-sm font-semibold text-green-700">🚗 Vehicles</th>
-                <th className="px-4 py-3 text-center text-sm font-semibold text-orange-700">👥 Personnel</th>
-                <th className="px-4 py-3 text-center text-sm font-semibold text-purple-700">🤝 ACDV</th>
-                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Total</th>
-                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {agencyStats.map((agency) => (
-                <tr key={agency.code} className="hover:bg-gray-50">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <span className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm ${agency.type === 'provincial' ? 'bg-purple-100' :
-                        agency.type === 'city' ? 'bg-blue-100' : 'bg-green-100'
-                        }`}>
-                        {agency.type === 'provincial' ? '🏛️' : agency.type === 'city' ? '🏙️' : '🏘️'}
-                      </span>
-                      <span className="font-medium text-gray-800">{agency.name}</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <span className={`px-2 py-1 rounded-full text-xs ${agency.type === 'provincial' ? 'bg-purple-100 text-purple-700' :
-                      agency.type === 'city' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
-                      }`}>
-                      {agency.type === 'agency' ? 'Response Cluster' : agency.type.charAt(0).toUpperCase() + agency.type.slice(1)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <span className="font-semibold text-blue-600">{agency.equipmentCount}</span>
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <span className="font-semibold text-green-600">{agency.vehicleCount}</span>
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <span className="font-semibold text-orange-600">{agency.personnelCount}</span>
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <span className="font-semibold text-purple-600">{agency.acdvCount}</span>
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <span className="font-bold text-gray-800">{agency.totalResources}</span>
-                  </td>
-                  <td className="px-4 py-3">
-                    {renderExportActions(agency.code, 'all', true)}
-                  </td>
-
-                </tr>
-              ))}
-              {/* Total Row */}
-              <tr className="bg-gray-100 font-bold">
-                <td className="px-4 py-3 text-gray-800">{selectedAgencyCode === 'all' ? 'PROVINCIAL TOTAL' : `${getMunicipalityName(selectedAgencyCode)} TOTAL`}</td>
-                <td className="px-4 py-3 text-center">-</td>
-                <td className="px-4 py-3 text-center text-blue-600">
-                  {agencyStats.reduce((sum, a) => sum + a.equipmentCount, 0)}
-                </td>
-                <td className="px-4 py-3 text-center text-green-600">
-                  {agencyStats.reduce((sum, a) => sum + a.vehicleCount, 0)}
-                </td>
-                <td className="px-4 py-3 text-center text-orange-600">
-                  {agencyStats.reduce((sum, a) => sum + a.personnelCount, 0)}
-                </td>
-                <td className="px-4 py-3 text-center text-purple-600">
-                  {agencyStats.reduce((sum, a) => sum + a.acdvCount, 0)}
-                </td>
-                <td className="px-4 py-3 text-center text-gray-800">
-                  {agencyStats.reduce((sum, a) => sum + a.totalResources, 0)}
-                </td>
-                <td className="px-4 py-3">
-                  {selectedAgencyCode === 'all' && renderExportActions('all', 'all', true)}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+      <section className="rounded-xl bg-white p-4 shadow-sm">
+        <nav aria-label="Resource lists" className="flex gap-2 overflow-x-auto border-b border-gray-200">
+          {[
+            { id: 'equipment-list' as const, label: 'Equipment List', icon: '📋' },
+            { id: 'vehicle-list' as const, label: 'Vehicle List', icon: '🚛' },
+            { id: 'personnel-list' as const, label: 'Personnel List', icon: '👥' },
+            { id: 'acdv-list' as const, label: 'ACDV Registry', icon: '📜' },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveRecordTab(tab.id)}
+              aria-current={activeRecordTab === tab.id ? 'page' : undefined}
+              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium whitespace-nowrap ${
+                activeRecordTab === tab.id
+                  ? 'border-blue-600 text-blue-700'
+                  : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
+              }`}
+            >
+              <span>{tab.icon}</span>
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+        <div className="pt-4">
+          {activeRecordTab === 'equipment-list' && (
+            <ResourceList
+              type="equipment"
+              data={initialEquipment}
+              onUpdate={onEquipmentUpdate}
+              onDelete={onEquipmentDelete}
+              currentUserLguCode={currentUserLguCode}
+              isAdmin={isAdmin}
+              isViewer={isViewer}
+            />
+          )}
+          {activeRecordTab === 'vehicle-list' && (
+            <ResourceList
+              type="vehicles"
+              data={initialVehicles}
+              onUpdate={onVehicleUpdate}
+              onDelete={onVehicleDelete}
+              currentUserLguCode={currentUserLguCode}
+              isAdmin={isAdmin}
+              isViewer={isViewer}
+            />
+          )}
+          {activeRecordTab === 'personnel-list' && (
+            <ResourceList
+              type="personnel"
+              data={initialPersonnel}
+              onUpdate={onPersonnelUpdate}
+              onDelete={onPersonnelDelete}
+              currentUserLguCode={currentUserLguCode}
+              isAdmin={isAdmin}
+              isViewer={isViewer}
+            />
+          )}
+          {activeRecordTab === 'acdv-list' && (
+            <ACDVList
+              acdvData={initialACDVData}
+              onUpdate={onACDVUpdate}
+              onDelete={onACDVDelete}
+              currentUserLguCode={currentUserLguCode}
+              isAdmin={isAdmin}
+              isViewer={isViewer}
+            />
+          )}
         </div>
-      </div>
+      </section>
 
     </div>
   );

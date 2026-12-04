@@ -193,6 +193,16 @@ body {
   min-height: 100vh;
   background-color: #f3f4f6;
   position: relative;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+.app-layout :where(.flex, .grid) > * {
+  min-width: 0;
+}
+
+.app-layout :where(h1, h2, h3, p, span, label, button, a, td, th) {
+  white-space: normal;
 }
 
 /* ---- Sidebar ---- */

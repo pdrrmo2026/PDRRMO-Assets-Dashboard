@@ -16,25 +16,17 @@ const getMenuItems = (isAdmin: boolean, isViewer: boolean) => {
     { id: 'dashboard' as TabType, label: 'Dashboard', icon: '📊' },
     ...(isAdmin ? [{ id: 'gis-map' as TabType, label: 'GIS Map', icon: '🗺️' }] : []),
     { id: 'agency-downloads' as TabType, label: 'Downloads', icon: '📥' },
-    { divider: true },
   ];
 
   const dataEntryItems = isViewer ? [] : [
+    { divider: true },
     { id: 'equipment-form' as TabType, label: 'Add Equipment', icon: '🔧', section: 'Data Entry' },
     { id: 'vehicle-form' as TabType, label: 'Add Vehicle', icon: '🚗', section: 'Data Entry' },
     { id: 'personnel-form' as TabType, label: 'Add Personnel', icon: '👤', section: 'Data Entry' },
     { id: 'acdv-form' as TabType, label: 'Registered ACDV', icon: '🤝', section: 'Data Entry' },
-    { divider: true },
   ];
 
-  const recordItems = [
-    { id: 'equipment-list' as TabType, label: 'Equipment List', icon: '📋', section: 'Records' },
-    { id: 'vehicle-list' as TabType, label: 'Vehicle List', icon: '🚛', section: 'Records' },
-    { id: 'personnel-list' as TabType, label: 'Personnel List', icon: '👥', section: 'Records' },
-    { id: 'acdv-list' as TabType, label: 'ACDV Registry', icon: '📜', section: 'Records' },
-  ];
-
-  return [...baseItems, ...dataEntryItems, ...recordItems];
+  return [...baseItems, ...dataEntryItems];
 };
 
 export default function Sidebar({ activeTab, setActiveTab, currentUser, isAdmin, isViewer, onLogout, isOpen, onClose }: SidebarProps) {

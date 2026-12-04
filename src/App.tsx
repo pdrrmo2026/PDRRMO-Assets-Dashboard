@@ -435,7 +435,7 @@ export default function App() {
 
     switch (activeTab) {
       case 'dashboard':
-        return <Dashboard equipment={equipment} vehicles={vehicles} personnel={personnel} activityLogs={activityLogs} />;
+        return <Dashboard equipment={equipment} vehicles={vehicles} personnel={personnel} acdvData={acdvData} isAdmin={isAdmin} isViewer={isViewer} activityLogs={activityLogs} />;
       case 'equipment-form':
         return <EquipmentForm onSubmit={addEquipment} currentUserLguCode={currentUserLguCode} isAdmin={isAdmin} />;
       case 'vehicle-form':
@@ -451,15 +451,33 @@ export default function App() {
       case 'gis-map':
         return isAdmin
           ? <GISMap equipment={equipment} vehicles={vehicles} personnel={personnel} acdvData={acdvData} />
-          : <Dashboard equipment={equipment} vehicles={vehicles} personnel={personnel} activityLogs={activityLogs} />;
+          : <Dashboard equipment={equipment} vehicles={vehicles} personnel={personnel} acdvData={acdvData} isAdmin={isAdmin} isViewer={isViewer} activityLogs={activityLogs} />;
       case 'agency-downloads':
-        return <AgencyDownloads equipment={equipment} vehicles={vehicles} personnel={personnel} acdvData={acdvData} currentUserLguCode={currentUserLguCode} isAdmin={isAdmin} isViewer={isViewer} />;
+        return (
+          <AgencyDownloads
+            equipment={equipment}
+            vehicles={vehicles}
+            personnel={personnel}
+            acdvData={acdvData}
+            currentUserLguCode={currentUserLguCode}
+            isAdmin={isAdmin}
+            isViewer={isViewer}
+            onEquipmentUpdate={updateEquipment}
+            onEquipmentDelete={deleteEquipmentItem}
+            onVehicleUpdate={updateVehicle}
+            onVehicleDelete={deleteVehicleItem}
+            onPersonnelUpdate={updatePersonnel}
+            onPersonnelDelete={deletePersonnelItem}
+            onACDVUpdate={updateACDV}
+            onACDVDelete={deleteACDVItem}
+          />
+        );
       case 'acdv-form':
         return <ACDVForm onSubmit={addACDV} currentUserLguCode={currentUserLguCode} isAdmin={isAdmin} />;
       case 'acdv-list':
         return <ACDVList acdvData={acdvData} onUpdate={updateACDV} onDelete={deleteACDVItem} currentUserLguCode={currentUserLguCode} isAdmin={isAdmin} isViewer={isViewer} />;
       default:
-        return <Dashboard equipment={equipment} vehicles={vehicles} personnel={personnel} />;
+        return <Dashboard equipment={equipment} vehicles={vehicles} personnel={personnel} acdvData={acdvData} isAdmin={isAdmin} isViewer={isViewer} />;
     }
   };
 
