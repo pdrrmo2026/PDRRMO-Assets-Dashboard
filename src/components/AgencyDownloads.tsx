@@ -703,11 +703,11 @@ export default function AgencyDownloads({
   const renderExportActions = (agencyCode: string, reportType: DownloadReportType, compact = false, includePrint = false, cardLayout = false) => {
     const canDownloadFiles = !isLguUser || agencyCode === currentUserLguCode;
     const actionButtonClass = cardLayout
-      ? 'inline-flex min-w-0 w-full min-h-9 items-center justify-center gap-1 px-1 text-[11px] leading-tight text-center whitespace-normal break-words rounded border border-black bg-white text-black hover:bg-gray-100'
+      ? 'inline-flex min-w-0 w-full min-h-8 items-center justify-center gap-1 px-1 text-[10px] leading-none text-center whitespace-nowrap rounded border border-black bg-white text-black hover:bg-gray-100'
       : `inline-flex ${compact ? 'w-36' : 'w-40'} min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded border border-black bg-white text-black hover:bg-gray-100`;
     return (
       <div className={cardLayout
-        ? 'grid grid-cols-[repeat(auto-fit,minmax(100px,1fr))] gap-2'
+        ? 'grid grid-cols-2 gap-1'
         : `flex flex-wrap justify-center gap-2 ${compact ? 'text-xs' : ''}`}>
       {!isViewer && canDownloadFiles && (
         <>
@@ -767,7 +767,7 @@ export default function AgencyDownloads({
                 { label: 'Provincial', type: 'provincial' },
                 { label: 'City', type: 'city' },
                 { label: 'Municipalities', type: 'municipality' },
-                { label: 'Agencies', type: 'agency' },
+                { label: 'Response Cluster', type: 'agency' },
               ].map(group => (
                 <optgroup key={group.type} label={group.label}>
                   {RIZAL_LGUS.filter(lgu => lgu.type === group.type).map(lgu => (
@@ -787,7 +787,7 @@ export default function AgencyDownloads({
 
       {/* Quick Download Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        <div className="min-w-0 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 p-3 text-white">
+        <div className="min-w-0 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 p-2 text-white">
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <p className="break-words text-xs font-medium leading-tight text-blue-100">Equipment Report</p>
@@ -798,10 +798,10 @@ export default function AgencyDownloads({
             </div>
             <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">🔧</div>
           </div>
-          <div className="mt-3">{renderExportActions(selectedAgencyCode, 'equipment', true, true, true)}</div>
+          <div className="mt-2">{renderExportActions(selectedAgencyCode, 'equipment', true, true, true)}</div>
         </div>
 
-        <div className="min-w-0 rounded-xl bg-gradient-to-br from-green-500 to-green-600 p-3 text-white">
+        <div className="min-w-0 rounded-xl bg-gradient-to-br from-green-500 to-green-600 p-2 text-white">
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <p className="break-words text-xs font-medium leading-tight text-green-100">Vehicle Report</p>
@@ -810,10 +810,10 @@ export default function AgencyDownloads({
             </div>
             <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">🚗</div>
           </div>
-          <div className="mt-3">{renderExportActions(selectedAgencyCode, 'vehicles', true, true, true)}</div>
+          <div className="mt-2">{renderExportActions(selectedAgencyCode, 'vehicles', true, true, true)}</div>
         </div>
 
-        <div className="min-w-0 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 p-3 text-white">
+        <div className="min-w-0 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 p-2 text-white">
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <p className="break-words text-xs font-medium leading-tight text-orange-100">Personnel Report</p>
@@ -822,10 +822,10 @@ export default function AgencyDownloads({
             </div>
             <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">👥</div>
           </div>
-          <div className="mt-3">{renderExportActions(selectedAgencyCode, 'personnel', true, true, true)}</div>
+          <div className="mt-2">{renderExportActions(selectedAgencyCode, 'personnel', true, true, true)}</div>
         </div>
 
-        <div className="min-w-0 rounded-xl bg-gradient-to-br from-purple-500 to-purple-600 p-3 text-white">
+        <div className="min-w-0 rounded-xl bg-gradient-to-br from-purple-500 to-purple-600 p-2 text-white">
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <p className="break-words text-xs font-medium leading-tight text-purple-100">ACDV Report</p>
@@ -834,10 +834,10 @@ export default function AgencyDownloads({
             </div>
             <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">🤝</div>
           </div>
-          <div className="mt-3">{renderExportActions(selectedAgencyCode, 'acdv', true, true, true)}</div>
+          <div className="mt-2">{renderExportActions(selectedAgencyCode, 'acdv', true, true, true)}</div>
         </div>
 
-        <div className="min-w-0 rounded-xl bg-gradient-to-br from-teal-500 to-teal-600 p-3 text-white">
+        <div className="min-w-0 rounded-xl bg-gradient-to-br from-teal-500 to-teal-600 p-2 text-white">
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <p className="break-words text-xs font-medium leading-tight text-teal-100">HADR Team</p>
@@ -846,10 +846,10 @@ export default function AgencyDownloads({
             </div>
             <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">🚨</div>
           </div>
-          <div className="mt-3">{renderExportActions(selectedAgencyCode, 'hadr_team', true, true, true)}</div>
+          <div className="mt-2">{renderExportActions(selectedAgencyCode, 'hadr_team', true, true, true)}</div>
         </div>
 
-        <div className="min-w-0 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 p-3 text-white">
+        <div className="min-w-0 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 p-2 text-white">
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <p className="break-words text-xs font-medium leading-tight text-indigo-100">All Resources</p>
@@ -858,7 +858,7 @@ export default function AgencyDownloads({
             </div>
             <div className="ml-1 shrink-0 text-2xl leading-none opacity-50">📦</div>
           </div>
-          <div className="mt-3">{renderExportActions(selectedAgencyCode, 'all', true, true, true)}</div>
+          <div className="mt-2">{renderExportActions(selectedAgencyCode, 'all', true, true, true)}</div>
         </div>
       </div>
 
@@ -896,7 +896,7 @@ export default function AgencyDownloads({
                     <span className={`px-2 py-1 rounded-full text-xs ${agency.type === 'provincial' ? 'bg-purple-100 text-purple-700' :
                       agency.type === 'city' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
                       }`}>
-                      {agency.type.charAt(0).toUpperCase() + agency.type.slice(1)}
+                      {agency.type === 'agency' ? 'Response Cluster' : agency.type.charAt(0).toUpperCase() + agency.type.slice(1)}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-center">
