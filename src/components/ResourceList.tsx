@@ -19,6 +19,8 @@ const positions = [
   'Volunteer', 'Other',
 ];
 
+const OTHER_TRAININGS_FILTER = 'Other Trainings';
+
 const conditions = ['Good', 'Fair', 'Poor', 'Needs Repair', 'Under Repair'];
 const statuses = ['Active', 'On Leave', 'Deployed'];interface ResourceListProps {
   type: 'equipment' | 'vehicles' | 'personnel';
@@ -59,8 +61,11 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
         (item as Personnel).position.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesAgency = filterAgency === 'all' || item.agency === filterAgency;
+    const trainingLabels = type === 'personnel' ? getPersonnelTrainingLabels(item as Personnel) : [];
     const matchesTraining = type !== 'personnel' || filterTraining === 'all' ||
-      getPersonnelTrainingLabels(item as Personnel).includes(filterTraining);
+      (filterTraining === OTHER_TRAININGS_FILTER
+        ? trainingLabels.some(training => !PERSONNEL_TRAININGS.includes(training) && !HADR_TEAMS.includes(training))
+        : trainingLabels.includes(filterTraining));
     const matchesHadrTeam = type !== 'personnel' || filterHadrTeam === 'all' ||
       getPersonnelTrainingLabels(item as Personnel).includes(filterHadrTeam);
 
@@ -758,6 +763,7 @@ export default function ResourceList({ type, data, onUpdate, onDelete, currentUs
               <select value={filterTraining} onChange={(e) => setFilterTraining(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg">
                 <option value="all">All Trainings</option>
                 {PERSONNEL_TRAININGS.map(training => <option key={training} value={training}>{training}</option>)}
+                <option value={OTHER_TRAININGS_FILTER}>{OTHER_TRAININGS_FILTER}</option>
               </select>
             </div>
           )}

@@ -255,6 +255,13 @@ export default function AgencyDownloads({
       rows.push(['No data available for the selected criteria']);
     }
 
+    rows.push(
+      [],
+      ['PDRRMO - Province of Rizal'],
+      ['This document is system-generated and intended for official use only.'],
+      ['© Rizal Provincial Government - All Rights Reserved'],
+    );
+
     return rows;
   };
 
@@ -283,7 +290,28 @@ export default function AgencyDownloads({
       const ExcelJS = await import('exceljs');
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet(agencyCode === 'all' ? 'All Agencies' : 'Resources');
-      worksheet.addRows(getReportRows(agencyCode, reportType));
+      const reportRows = getReportRows(agencyCode, reportType);
+      if (reportType === 'hadr_team') {
+        worksheet.columns = [{ width: 22 }, { width: 44 }, { width: 25 }, { width: 16 }];
+      }
+      worksheet.addRows(reportRows);
+      if (reportType === 'hadr_team') {
+        const headerIndex = reportRows.findIndex(row =>
+          row[0] === 'HADR Team' && row[1] === 'Rizal PDRRMO/PDRRMC/ Response Cluster Personnel Trained');
+        if (headerIndex >= 0) {
+          worksheet.getRow(headerIndex + 1).height = 42;
+          for (let rowIndex = headerIndex; rowIndex < reportRows.length && reportRows[rowIndex].length > 0; rowIndex++) {
+            const row = worksheet.getRow(rowIndex + 1);
+            for (let columnIndex = 2; columnIndex <= 4; columnIndex++) {
+              row.getCell(columnIndex).alignment = {
+                horizontal: 'center',
+                vertical: 'middle',
+                wrapText: rowIndex === headerIndex,
+              };
+            }
+          }
+        }
+      }
       const file = await workbook.xlsx.writeBuffer();
       const blob = new Blob([file], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       const link = document.createElement('a');
@@ -394,6 +422,18 @@ export default function AgencyDownloads({
             margin-top: 10px;
             font-size: 10pt;
           }
+          .hadr-team-report { table-layout: fixed; }
+          .hadr-team-report th, .hadr-team-report td {
+            padding: 5px 4px;
+            overflow-wrap: anywhere;
+          }
+          .hadr-team-report th:nth-child(n+2), .hadr-team-report td:nth-child(n+2) {
+            text-align: center;
+          }
+          .hadr-team-report th:first-child, .hadr-team-report td:first-child { width: 20%; }
+          .hadr-team-report th:nth-child(2), .hadr-team-report td:nth-child(2) { width: 42%; }
+          .hadr-team-report th:nth-child(3), .hadr-team-report td:nth-child(3) { width: 23%; }
+          .hadr-team-report th:nth-child(4), .hadr-team-report td:nth-child(4) { width: 15%; }
           th, td { 
             border: 1px solid #333; 
             padding: 6px 8px; 
@@ -426,11 +466,14 @@ export default function AgencyDownloads({
           
           /* Footer */
           .footer {
-            margin-top: 30px;
+            margin-top: 24px;
             text-align: center;
-            font-size: 9pt;
+            font-size: 10pt;
+            line-height: 1.4;
             border-top: 1px solid #ccc;
             padding-top: 10px;
+            page-break-inside: avoid;
+            break-inside: avoid;
           }
           
           }
@@ -560,7 +603,7 @@ export default function AgencyDownloads({
 
         ${reportType === 'all' || reportType === 'hadr_team' ? `
         <h2>🛡️ HADR Team Training Report</h2>
-        <table>
+        <table class="hadr-team-report">
           <thead>
             <tr>
               <th>HADR Team</th>
